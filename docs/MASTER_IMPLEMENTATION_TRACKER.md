@@ -7,7 +7,7 @@ Statuses: Not started, In progress, Implemented, Tested, Verified, Blocked, Defe
 | RV-001 | Platform | Multi-tenancy (11) | 0 | P0 | Tested | FoundationTest isolation |
 | RV-002 | Platform | Sign-in, roles, team (13) | 0 | P0 | Tested | No reset, MFA, scopes |
 | RV-003 | Platform | Onboarding (119) | 0 | P1 | In progress | Registration and settings only |
-| RV-004 | Platform | Environments, scripts, backup (145, 146) | 0 | P0 | In progress | dev, test run; containers await CI |
+| RV-004 | Platform | Environments, scripts, backup (145, 146) | 0 | P0 | In progress | dev, test run locally; containers pass CI; not run on Windows |
 | RV-010 | Catalog | Product master (20) | 1 | P0 | In progress | Core fields; no variants, per-field provenance |
 | RV-011 | Catalog | Express capture, offline queue (22) | 1 | P0 | Tested | No voice, no languages |
 | RV-012 | Catalog | Barcode scan, lookup, labels (23) | 1 | P0 | In progress | Camera scan untested on device |

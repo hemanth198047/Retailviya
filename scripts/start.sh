@@ -14,7 +14,7 @@ if ! native; then
 fi
 
 command -v java >/dev/null || die "Java 21 is required."
-command -v npm >/dev/null || die "Node.js 22 is required."
+command -v npm >/dev/null || die "Node.js 24 is required."
 db_start
 
 echo "Building the backend..."

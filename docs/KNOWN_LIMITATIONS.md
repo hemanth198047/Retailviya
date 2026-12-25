@@ -8,5 +8,5 @@
 - Offline capture needs one online visit first. A queued capture lives in that browser; clearing site data loses it.
 - Product lists refresh by page reload of the screen; no live updates.
 - Performance at 15,000 or 100,000 products has not been measured.
-- Docker images and Windows scripts could not be run in the build environment; CI covers Linux and PowerShell on
-  Linux, not Windows itself.
+- Containers and PowerShell start and stop are checked by CI on
+  Linux, not on Windows itself. PowerShell backup and restore have never been run.

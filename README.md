@@ -17,5 +17,5 @@ approve and publish it to a shareable catalogue. See the [tracker](docs/MASTER_I
 On Windows use the `.ps1` scripts with the same argument, for example `.\scripts\start.ps1 dev`.
 `status`, `backup` and `restore` scripts sit beside them. All tests: `scripts/test.sh` (Linux, macOS or Git Bash/WSL).
 
-Needs: Docker for staging and prod; Java 21 and Node.js 22 as well for dev and test.
+Needs: Docker for staging and prod; Java 21 and Node.js 24 as well for dev and test.
 To use a phone camera scanner the site must be HTTPS: see the [deployment guide](docs/DEPLOYMENT_GUIDE.md).

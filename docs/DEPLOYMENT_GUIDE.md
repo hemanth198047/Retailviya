@@ -1,6 +1,6 @@
 # Deployment
 ## Windows 10
-Install Docker Desktop (and, for dev or test, Java 21 and Node.js 22). Then in PowerShell:
+Install Docker Desktop (and, for dev or test, Java 21 and Node.js 24). Then in PowerShell:
 `.\scripts\start.ps1 prod`. If scripts are blocked: `powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1 prod`.
 
 ## Phones in the shop

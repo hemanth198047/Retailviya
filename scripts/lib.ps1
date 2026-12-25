@@ -1,4 +1,4 @@
-# Shared by the Windows scripts. Docker Desktop is required; dev and test also need Java 21 and Node.js 22.
+# Shared by the Windows scripts. Docker Desktop is required; dev and test also need Java 21 and Node.js 24.
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 
