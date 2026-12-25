@@ -1,24 +1,20 @@
-# Compiled class file
+# Java / Gradle
 *.class
-
-# Log file
 *.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
 *.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
-
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+!backend/gradle/wrapper/gradle-wrapper.jar
+backend/build/
+backend/.gradle/
+backend/data/
 hs_err_pid*
 replay_pid*
+
+# Web
+node_modules/
+web/dist/
+
+# Runtime, secrets, backups
+.runtime/
+backups/
+deploy/env/*.env
+.env

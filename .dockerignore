@@ -1,0 +1,8 @@
+.git
+.runtime
+backups
+deploy/env/*.env
+backend/build
+backend/.gradle
+web/node_modules
+web/dist

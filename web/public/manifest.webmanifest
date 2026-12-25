@@ -1,0 +1,3 @@
+{ "name": "Retailviya", "short_name": "Retailviya", "start_url": "/capture", "display": "standalone",
+  "background_color": "#ffffff", "theme_color": "#0f5c54",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

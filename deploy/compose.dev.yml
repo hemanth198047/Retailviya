@@ -1,0 +1,20 @@
+# Database only, for the native dev and test environments.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DB_NAME: retailviya
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${DB_PORT:?}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./db/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d retailviya"]
+      interval: 3s
+      retries: 40
+volumes:
+  dbdata:

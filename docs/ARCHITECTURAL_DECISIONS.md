@@ -1,0 +1,17 @@
+# Architectural decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| 1 | Modular monolith, Spring Boot 4.1 on Java 21 | One thing to deploy and back up; the spec prefers it |
+| 2 | Gradle, Groovy DSL | Owner's instruction. The Boot plugin comes from Maven Central, not the plugin portal |
+| 3 | Plain SQL through `JdbcClient`, Flyway | Tenant and locking behaviour stays visible |
+| 4 | PostgreSQL row-level security plus composite foreign keys | Isolation holds even if a query forgets its filter |
+| 5 | Separate owner and application database roles | The app cannot alter the schema, bypass RLS, or rewrite the stock ledger |
+| 6 | Opaque sessions in the database, HttpOnly SameSite=Strict cookie, required custom header | Revocable, not readable by scripts, CSRF-resistant |
+| 7 | React PWA before a native app | Quickest route to camera capture; revisit if background upload proves necessary |
+| 8 | Photos on local disk behind `ImageStore` | Enough for one server; object storage can replace it |
+| 9 | Keep originals; serve re-encoded copies | Preserves evidence, strips camera location from what is shown |
+| 10 | No Redis, queue, search engine or pgvector yet | Nothing built so far needs them |
+| 11 | Docker for staging and prod, native processes for dev and test | Repeatable servers, fast local iteration |
+
+Made without owner guidance: 3, 6, 7, 8, 11; role permissions (in `Role.java`); SKU format `SKU-000001`.

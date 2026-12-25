@@ -1,0 +1,104 @@
+package com.retailviya.storefront;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.retailviya.media.ImageStore;
+import com.retailviya.platform.ApiException;
+import com.retailviya.platform.AppProperties;
+import com.retailviya.platform.TenantTx;
+
+/**
+ * The anonymous digital catalogue. It exposes published products only, with no cost price, exact stock
+ * quantity or original photograph.
+ */
+@RestController
+@RequestMapping("/api/public")
+class PublicController {
+    private record Shop(UUID id, String name, String currency, String whatsapp) {
+    }
+
+    private final JdbcClient db;
+    private final TenantTx tx;
+    private final ImageStore store;
+    private final AppProperties props;
+
+    PublicController(JdbcClient db, TenantTx tx, ImageStore store, AppProperties props) {
+        this.db = db;
+        this.tx = tx;
+        this.store = store;
+        this.props = props;
+    }
+
+    @GetMapping("/meta")
+    Map<String, Object> meta() {
+        return Map.of("productName", props.productName(), "allowRegistration", props.allowRegistration());
+    }
+
+    @GetMapping("/catalogue/{slug}")
+    Map<String, Object> catalogue(@PathVariable String slug, @RequestParam(defaultValue = "") String q,
+                                  @RequestParam(defaultValue = "0") int page) {
+        Shop shop = shop(slug);
+        String like = "%" + q.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return tx.run(shop.id(), () -> {
+            long total = db.sql("select count(*) from product where status = 'PUBLISHED' and title ilike ?")
+                    .param(like).query(Long.class).single();
+            List<Map<String, Object>> items = db.sql("""
+                            select p.id, p.sku, p.title, p.description, p.selling_price, p.mrp, c.name as category,
+                                   p.stock_qty > 0 as available,
+                                   (select i.id from product_image i where i.product_id = p.id order by i.created_at limit 1) as image_id
+                            from product p left join category c on c.id = p.category_id
+                            where p.status = 'PUBLISHED' and p.title ilike ?
+                            order by p.published_at desc, p.id limit 48 offset ?""")
+                    .params(like, Math.max(page, 0) * 48L).query().listOfRows();
+            var out = new LinkedHashMap<String, Object>();
+            out.put("name", shop.name());
+            out.put("currency", shop.currency());
+            out.put("whatsapp", shop.whatsapp());
+            out.put("total", total);
+            out.put("items", items);
+            return out;
+        });
+    }
+
+    @GetMapping("/catalogue/{slug}/images/{imageId}/{variant}")
+    ResponseEntity<Resource> image(@PathVariable String slug, @PathVariable UUID imageId,
+                                   @PathVariable ImageStore.Variant variant) {
+        Shop shop = shop(slug);
+        if (variant == ImageStore.Variant.original) {
+            throw ApiException.notFound("Not found.");
+        }
+        boolean visible = tx.run(shop.id(), () -> db.sql("""
+                        select count(*) from product_image i join product p on p.id = i.product_id
+                        where i.id = ? and p.status = 'PUBLISHED'""").param(imageId).query(Long.class).single() > 0);
+        if (!visible) {
+            throw ApiException.notFound("Not found.");
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
+                .contentType(MediaType.IMAGE_JPEG)
+                .body(new FileSystemResource(store.path(shop.id(), imageId, variant)));
+    }
+
+    private Shop shop(String slug) {
+        return db.sql("select id, name, currency, whatsapp from tenant where slug = ? and catalogue_on")
+                .param(slug)
+                .query((rs, n) -> new Shop(rs.getObject("id", UUID.class), rs.getString("name"),
+                        rs.getString("currency"), rs.getString("whatsapp")))
+                .optional().orElseThrow(() -> ApiException.notFound("This catalogue is not available."));
+    }
+}

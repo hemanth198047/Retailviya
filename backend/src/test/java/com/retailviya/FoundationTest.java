@@ -1,0 +1,258 @@
+package com.retailviya;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/** End-to-end tests over HTTP against a real PostgreSQL with the restricted application role. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class FoundationTest {
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> env("TEST_DB_URL"));
+        r.add("spring.flyway.url", () -> env("TEST_DB_URL"));
+        r.add("spring.datasource.password", () -> env("DB_APP_PASSWORD"));
+        r.add("spring.flyway.password", () -> env("DB_OWNER_PASSWORD"));
+        r.add("app.storage-dir", () -> "build/test-storage");
+    }
+
+    private static String env(String name) {
+        String value = System.getenv(name);
+        if (value == null) {
+            throw new IllegalStateException(name + " is not set. Run scripts/test.sh.");
+        }
+        return value;
+    }
+
+    @LocalServerPort
+    int port;
+    @Autowired
+    JdbcClient db;
+    private final ObjectMapper json = new ObjectMapper();
+
+    private record Reply(int status, JsonNode body, String text) {
+    }
+
+    private class Client {
+        private final HttpClient http = HttpClient.newHttpClient();
+        private String cookie = "";
+
+        Reply send(String method, String path, String body, String contentType, boolean csrfHeader, byte[] raw) {
+            var b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+            if (contentType != null) b.header("Content-Type", contentType);
+            if (csrfHeader) b.header("X-Requested-With", "retailviya");
+            if (!cookie.isEmpty()) b.header("Cookie", cookie);
+            var publisher = raw != null ? HttpRequest.BodyPublishers.ofByteArray(raw)
+                    : body != null ? HttpRequest.BodyPublishers.ofString(body) : HttpRequest.BodyPublishers.noBody();
+            try {
+                HttpResponse<String> res = http.send(b.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString());
+                res.headers().firstValue("set-cookie").ifPresent(c -> cookie = c.split(";", 2)[0]);
+                String type = res.headers().firstValue("content-type").orElse("");
+                return new Reply(res.statusCode(), type.contains("json") ? json.readTree(res.body()) : null, res.body());
+            } catch (IOException | InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        Reply get(String path) { return send("GET", path, null, null, false, null); }
+        Reply post(String path, String body) { return send("POST", path, body, "application/json", true, null); }
+        Reply put(String path, String body) { return send("PUT", path, body, "application/json", true, null); }
+
+        Reply upload(String path, byte[] file) {
+            var out = new ByteArrayOutputStream();
+            out.writeBytes(("--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"../../p.jpg\"\r\n"
+                    + "Content-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            out.writeBytes(file);
+            out.writeBytes("\r\n--b--\r\n".getBytes(StandardCharsets.UTF_8));
+            return send("POST", path, null, "multipart/form-data; boundary=b", true, out.toByteArray());
+        }
+    }
+
+    private Client owner(String name) {
+        Client c = new Client();
+        Reply r = c.post("/api/v1/auth/register", """
+                {"businessName":"%s","fullName":"Owner","email":"%s@example.test","password":"long-test-password"}
+                """.formatted(name, UUID.randomUUID()));
+        assertThat(r.status()).isEqualTo(201);
+        return c;
+    }
+
+    private Client member(Client owner, String role) {
+        String email = UUID.randomUUID() + "@example.test";
+        assertThat(owner.post("/api/v1/users", """
+                {"fullName":"%s","email":"%s","password":"long-test-password","role":"%s"}
+                """.formatted(role, email, role)).status()).isEqualTo(201);
+        Client c = new Client();
+        assertThat(c.post("/api/v1/auth/login",
+                "{\"email\":\"%s\",\"password\":\"long-test-password\"}".formatted(email)).status()).isEqualTo(200);
+        return c;
+    }
+
+    private static String capture(UUID ref, String barcode, String extra) {
+        return "{\"clientRef\":\"%s\",\"barcode\":\"%s\"%s}".formatted(ref, barcode, extra);
+    }
+
+    private static byte[] jpeg(int w, int h) throws IOException {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB), "jpg", out);
+        return out.toByteArray();
+    }
+
+    private static String workflow(String action, String id, String reason) {
+        return "{\"action\":\"%s\",\"ids\":[\"%s\"],\"reason\":\"%s\"}".formatted(action, id, reason);
+    }
+
+    @Test
+    void captureToPublishedCatalogue() throws IOException {
+        Client owner = owner("Flow Store");
+        Client operator = member(owner, "OPERATOR");
+        UUID ref = UUID.randomUUID();
+        String body = capture(ref, "4006381333931", ",\"sellingPrice\":450,\"mrp\":500,\"quantity\":6");
+
+        Reply first = operator.post("/api/v1/products", body);
+        assertThat(first.status()).isEqualTo(201);
+        String id = first.body().get("id").asString();
+        assertThat(first.body().get("sku").asString()).isEqualTo("SKU-000001");
+        assertThat(first.body().has("cost_price")).isFalse();
+        // A retry after a lost response must not create a second product or double the stock.
+        Reply retry = operator.post("/api/v1/products", body);
+        assertThat(retry.status()).isEqualTo(200);
+        assertThat(retry.body().get("id").asString()).isEqualTo(id);
+        assertThat(retry.body().get("stock_qty").asInt()).isEqualTo(6);
+
+        // No photograph yet, so it cannot be submitted.
+        assertThat(operator.post("/api/v1/workflow", workflow("SUBMIT", id, "")).body().get("failed").get(0)
+                .get("problem").asString()).contains("photograph");
+        byte[] photo = jpeg(800, 600);
+        String imageId = operator.upload("/api/v1/products/" + id + "/images", photo).body().get("id").asString();
+        assertThat(operator.upload("/api/v1/products/" + id + "/images", photo).body().get("id").asString()).isEqualTo(imageId);
+        assertThat(operator.post("/api/v1/workflow", workflow("SUBMIT", id, "")).body().get("done").size()).isEqualTo(1);
+
+        // Separation of duties.
+        assertThat(operator.post("/api/v1/workflow", workflow("APPROVE", id, "")).status()).isEqualTo(403);
+        assertThat(owner.post("/api/v1/workflow", workflow("APPROVE", id, "")).body().get("failed").get(0)
+                .get("problem").asString()).contains("title");
+        JsonNode current = owner.get("/api/v1/products/" + id).body();
+        assertThat(owner.put("/api/v1/products/" + id, """
+                {"version":%d,"barcode":"4006381333931","title":"Ganesha statue","description":"8 inch",
+                 "sellingPrice":450,"mrp":500,"costPrice":210}""".formatted(current.get("version").asInt())).status())
+                .isEqualTo(200);
+
+        String slug = owner.get("/api/v1/auth/me").body().get("business").get("slug").asString();
+        Client shopper = new Client();
+        assertThat(shopper.get("/api/public/catalogue/" + slug).status()).isEqualTo(404);
+        assertThat(owner.put("/api/v1/business",
+                "{\"name\":\"Flow Store\",\"currency\":\"INR\",\"timeZone\":\"Asia/Kolkata\",\"catalogueOn\":true}").status())
+                .isEqualTo(204);
+        assertThat(owner.post("/api/v1/workflow", workflow("APPROVE", id, "")).body().get("done").size()).isEqualTo(1);
+        assertThat(shopper.get("/api/public/catalogue/" + slug).body().get("total").asInt()).isZero();
+        assertThat(shopper.get("/api/public/catalogue/" + slug + "/images/" + imageId + "/thumb").status()).isEqualTo(404);
+
+        assertThat(owner.post("/api/v1/workflow", workflow("PUBLISH", id, "")).body().get("done").size()).isEqualTo(1);
+        Reply published = shopper.get("/api/public/catalogue/" + slug);
+        assertThat(published.body().get("items").get(0).get("title").asString()).isEqualTo("Ganesha statue");
+        assertThat(published.text()).doesNotContain("cost_price").doesNotContain("stock_qty");
+        assertThat(shopper.get("/api/public/catalogue/" + slug + "/images/" + imageId + "/thumb").status()).isEqualTo(200);
+        assertThat(shopper.get("/api/public/catalogue/" + slug + "/images/" + imageId + "/original").status()).isEqualTo(404);
+        // Publishing never changes stock.
+        assertThat(owner.get("/api/v1/products/" + id).body().get("stock_qty").asInt()).isEqualTo(6);
+        assertThat(owner.get("/api/v1/export/products.csv").text()).contains("Ganesha statue");
+        assertThat(owner.get("/api/v1/dashboard").body().get("totals").get("published").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void oneTenantCannotSeeOrTouchAnother() throws IOException {
+        Client a = owner("Tenant A");
+        Client b = owner("Tenant B");
+        String id = a.post("/api/v1/products", capture(UUID.randomUUID(), "A-1", ",\"quantity\":1")).body().get("id").asString();
+        String imageId = a.upload("/api/v1/products/" + id + "/images", jpeg(50, 50)).body().get("id").asString();
+
+        assertThat(b.get("/api/v1/products").body().get("total").asInt()).isZero();
+        assertThat(b.get("/api/v1/products/" + id).status()).isEqualTo(404);
+        assertThat(b.get("/api/v1/images/" + imageId + "/thumb").status()).isEqualTo(404);
+        assertThat(b.get("/api/v1/barcodes?code=A-1").body().get("product").isNull()).isTrue();
+        assertThat(b.upload("/api/v1/products/" + id + "/images", jpeg(60, 60)).status()).isEqualTo(404);
+        assertThat(b.post("/api/v1/products/" + id + "/count",
+                "{\"requestId\":\"" + UUID.randomUUID() + "\",\"quantity\":99}").status()).isEqualTo(404);
+        assertThat(b.post("/api/v1/workflow", workflow("ARCHIVE", id, "")).body().get("done").size()).isZero();
+        assertThat(b.get("/api/v1/export/products.csv").text()).doesNotContain("A-1");
+        // The same barcode in another business is a different product.
+        assertThat(b.post("/api/v1/products", capture(UUID.randomUUID(), "A-1", "")).status()).isEqualTo(201);
+
+        // The database itself hides tenant rows from a query that forgets to bind a tenant.
+        assertThat(db.sql("select count(*) from product").query(Long.class).single()).isZero();
+        assertThatThrownBy(() -> db.sql("delete from stock_movement").update()).rootCause().hasMessageContaining("permission denied");
+    }
+
+    @Test
+    void concurrentStockMovementsNeverGoNegative() throws Exception {
+        Client owner = owner("Stock Store");
+        String id = owner.post("/api/v1/products", capture(UUID.randomUUID(), "", ",\"quantity\":5")).body().get("id").asString();
+        try (var pool = Executors.newFixedThreadPool(8)) {
+            List<java.util.concurrent.Future<Integer>> results = pool.invokeAll(java.util.stream.IntStream.range(0, 8)
+                    .<java.util.concurrent.Callable<Integer>>mapToObj(i -> () -> owner.post("/api/v1/products/" + id + "/movements",
+                            "{\"requestId\":\"%s\",\"delta\":-1,\"kind\":\"DAMAGE\"}".formatted(UUID.randomUUID())).status())
+                    .toList());
+            long accepted = 0;
+            for (var f : results) {
+                accepted += f.get() == 200 ? 1 : 0;
+            }
+            assertThat(accepted).isEqualTo(5);
+        }
+        assertThat(owner.get("/api/v1/products/" + id).body().get("stock_qty").asInt()).isZero();
+    }
+
+    @Test
+    void rejectsUnsafeInput() {
+        Client owner = owner("Guard Store");
+        assertThat(owner.send("POST", "/api/v1/products", "{}", "application/json", false, null).status()).isEqualTo(403);
+        assertThat(new Client().get("/api/v1/products").status()).isEqualTo(401);
+        assertThat(owner.post("/api/v1/products", capture(UUID.randomUUID(), "4006381333932", "")).status()).isEqualTo(400);
+        assertThat(owner.post("/api/v1/products",
+                capture(UUID.randomUUID(), "", ",\"sellingPrice\":600,\"mrp\":500")).status()).isEqualTo(400);
+        assertThat(owner.post("/api/v1/products", capture(UUID.randomUUID(), "DUP", "")).status()).isEqualTo(201);
+        assertThat(owner.post("/api/v1/products", capture(UUID.randomUUID(), "DUP", "")).status()).isEqualTo(409);
+        String id = owner.get("/api/v1/products?q=DUP").body().get("items").get(0).get("id").asString();
+        assertThat(owner.upload("/api/v1/products/" + id + "/images", "<script>".getBytes()).status()).isEqualTo(400);
+    }
+
+    @Test
+    void locksAccountAfterRepeatedWrongPasswordsAndEndsSessionsOnDeactivation() {
+        Client owner = owner("Lock Store");
+        Client operator = member(owner, "OPERATOR");
+        String email = operator.get("/api/v1/auth/me").body().get("email").asString();
+        String userId = operator.get("/api/v1/auth/me").body().get("id").asString();
+        assertThat(owner.send("PATCH", "/api/v1/users/" + userId, "{\"active\":false}", "application/json", true, null)
+                .status()).isEqualTo(204);
+        assertThat(operator.get("/api/v1/auth/me").status()).isEqualTo(401);
+        for (int i = 0; i < 5; i++) {
+            new Client().post("/api/v1/auth/login", "{\"email\":\"%s\",\"password\":\"wrong-password\"}".formatted(email));
+        }
+        assertThat(new Client().post("/api/v1/auth/login",
+                "{\"email\":\"%s\",\"password\":\"long-test-password\"}".formatted(email)).status()).isEqualTo(429);
+    }
+}

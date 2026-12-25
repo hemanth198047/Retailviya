@@ -1,0 +1,9 @@
+# A public domain gets a trusted certificate automatically; "localhost" or a LAN address gets a local one.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 16MB
+	}
+	reverse_proxy app:8080
+}
