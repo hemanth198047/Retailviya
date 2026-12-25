@@ -36,8 +36,9 @@ else
 fi
 
 if ! native; then
-  compose run --rm --no-deps -v "$dir:/backup:ro" --entrypoint sh app \
-    -c 'find /data/storage -mindepth 1 -delete && tar -C /data -xzf /backup/storage.tgz'
+  # Root inside this one-off container: the backup files are readable only by their owner.
+  compose run --rm --no-deps --user 0:0 -v "$dir:/backup:ro" --entrypoint sh app \
+    -c 'find /data/storage -mindepth 1 -delete && tar -C /data -xzf /backup/storage.tgz && chown -R retailviya /data/storage'
 else
   # The current photographs are set aside, not deleted.
   if [[ -d "$RUN_DIR/storage" ]]; then mv "$RUN_DIR/storage" "$RUN_DIR/storage.before-restore-$(date +%s)"; fi

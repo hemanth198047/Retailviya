@@ -8,10 +8,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: '22' }
       - run: ./scripts/test.sh
       - name: Start and stop the dev and test environments
@@ -20,15 +20,11 @@ jobs:
   containers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Staging via bash, including backup and restore
+      - uses: actions/checkout@v5
+      - name: Staging via bash, and data survives backup and restore
         run: |
           ./scripts/start.sh staging
-          curl -fsSk https://localhost:8443/actuator/health
-          ./scripts/backup.sh staging
-          ./scripts/restore.sh staging "$(ls -d backups/staging/*)" --yes
-          ./scripts/start.sh staging
-          curl -fsSk https://localhost:8443/actuator/health
+          ./scripts/ci-restore-check.sh
           ./scripts/stop.sh staging
       - name: Staging via PowerShell
         shell: pwsh

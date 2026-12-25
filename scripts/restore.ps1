@@ -15,5 +15,5 @@ Invoke-Compose cp "$dir/db.dump" db:/tmp/db.dump
 Invoke-Compose exec -T db dropdb -U postgres --force retailviya
 Invoke-Compose exec -T db createdb -U postgres -O retailviya_owner retailviya
 Invoke-Compose exec -T db pg_restore -U postgres --exit-on-error -d retailviya /tmp/db.dump
-Invoke-Compose run --rm --no-deps -v "${dir}:/backup:ro" --entrypoint sh app -c 'find /data/storage -mindepth 1 -delete && tar -C /data -xzf /backup/storage.tgz'
+Invoke-Compose run --rm --no-deps --user 0:0 -v "${dir}:/backup:ro" --entrypoint sh app -c 'find /data/storage -mindepth 1 -delete && tar -C /data -xzf /backup/storage.tgz && chown -R retailviya /data/storage'
 Write-Host "Restored. Start it with .\scripts\start.ps1 $EnvName"
