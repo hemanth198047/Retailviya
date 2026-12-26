@@ -680,4 +680,29 @@ class FoundationTest {
         owner.send("DELETE", "/api/v1/suppliers/" + supplier + "/link", null, null, true, null);
         assertThat(visitor.get(api).status()).isEqualTo(404);
     }
+
+    /** A new table that carries a tenant must be protected, or be listed here with its reason. */
+    @Test
+    void everyTenantTableHasForcedRowSecurity() {
+        var unprotected = db.sql("""
+                select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id'
+                join pg_namespace n on n.oid = c.relnamespace
+                where c.relkind = 'r' and n.nspname = 'public'
+                  and not (c.relrowsecurity and c.relforcerowsecurity
+                           and exists (select 1 from pg_policy p where p.polrelid = c.oid))""").query(String.class).set();
+        // app_user: signing in needs the row before the business is known. ai_worker: a worker's token names it likewise.
+        assertThat(unprotected).containsExactlyInAnyOrder("app_user", "ai_worker");
+    }
+
+    @Test
+    void onlyTheOwnerExportsOrErasesACustomer() throws IOException {
+        Client owner = owner("Privacy Store");
+        String id = owner.post("/api/v1/customers", "{\"name\":\"Asha\",\"phone\":\"9876543210\"}").body().get("id").asString();
+        assertThat(member(owner, "MANAGER").get("/api/v1/customers/" + id + "/export").status()).isEqualTo(403);
+        assertThat(owner("Prying Store").get("/api/v1/customers/" + id + "/export").status()).isEqualTo(404);
+        assertThat(owner.get("/api/v1/customers/" + id + "/export").body().get("customer").get("name").asString()).isEqualTo("Asha");
+        assertThat(owner.post("/api/v1/customers/" + id + "/erase", "{}").status()).isEqualTo(204);
+        assertThat(owner.get("/api/v1/customers/" + id + "/export").body().get("customer").get("name").asString())
+                .isEqualTo("Removed customer");
+    }
 }

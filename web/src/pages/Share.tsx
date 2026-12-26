@@ -36,6 +36,14 @@ function LinkBox({ url, title }: { url: string; title: string }) {
   )
 }
 
+function download(data: unknown, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
 export function Share() {
   const { me, can } = useSession()
   const { run, view } = useNotice()
@@ -103,6 +111,8 @@ export function Share() {
                     const source = prompt(c.marketing_consent ? 'How did they ask to stop?' : 'How and when did they agree to receive offers?')
                     if (source?.trim()) run(async () => { await api('POST', `/api/v1/customers/${c.id}/consent`, { granted: !c.marketing_consent, source }); load() })
                   }}>{c.marketing_consent ? 'Withdraw consent' : 'Record consent'}</button>
+                  {can('MANAGE_BUSINESS') && <button className="secondary" onClick={() => run(async () => download(await api('GET', `/api/v1/customers/${c.id}/export`), `customer-${c.phone}.json`))}>Export data</button>}
+                  {can('MANAGE_BUSINESS') && <button className="secondary" onClick={() => { if (confirm(`Remove ${c.name}’s name, phone, address and messages? This cannot be undone.`)) run(async () => { await api('POST', `/api/v1/customers/${c.id}/erase`, {}); load() }, 'Personal details removed.') }}>Erase</button>}
                 </span>
               </li>
             ))}

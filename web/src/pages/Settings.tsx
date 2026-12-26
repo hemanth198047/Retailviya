@@ -1,3 +1,4 @@
+import { PrivacySettings } from '../privacy'
 import { PlanPanel } from '../plan'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AiPanel } from '../ai'
@@ -52,6 +53,7 @@ export function Settings() {
       {can('MANAGE_BUSINESS') && <Stores />}
       {can('MANAGE_TASKS') && <AiPanel />}
       <PlanPanel />
+      {can('MANAGE_BUSINESS') && <PrivacySettings />}
       {can('MANAGE_TASKS') && (
         <section className="panel">
           <h2>Team</h2>

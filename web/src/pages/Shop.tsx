@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, money, uuid } from '../api'
 import { useT } from '../i18n'
+import { PrivacyNotice } from '../privacy'
 import { useNotice } from '../notice'
 import type { Item } from './Catalogue'
 
@@ -72,6 +73,7 @@ export function Checkout({ slug, currency, store, cart }: { slug: string; curren
         <label className="check"><input type="checkbox" name="consent" />{t('Send me offers on WhatsApp (optional)')}</label>
         <p><b>{t('Total')} {money(total, currency)}</b>. {t('No payment is taken online. Your name and phone go to the shop to handle this order.')}</p>
         <button>{t('Place order')}</button>
+        <PrivacyNotice slug={slug} />
       </form>
     </section>
   )
@@ -94,6 +96,7 @@ export function EnquiryForm({ slug, productId }: { slug: string; productId: stri
       </div>
       <label>{t('Question')}<textarea name="message" required rows={3} maxLength={1000} /></label>
       <button>{t('Send question')}</button>
+      <PrivacyNotice slug={slug} />
     </form>
   )
 }

@@ -44,6 +44,7 @@ class SecurityConfig {
                         .contentSecurityPolicy(p -> p.policyDirectives(
                                 "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
                                         + "media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'"))
+                        .permissionsPolicyHeader(p -> p.policy("camera=(self), microphone=(self), geolocation=(), payment=()"))
                         .referrerPolicy(r -> r.policy(
                                 org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
                 .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> write(res, 401, "Please sign in.")))
