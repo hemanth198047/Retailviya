@@ -14,3 +14,7 @@ T = built and tested, B = built, – = not built. Documentation exists for every
 | RV-020 | B | n/a | n/a | n/a | – | not verified with WhatsApp |
 
 Features not listed are not built.
+
+## Phase 2, local AI (2026-12-26)
+Working with tests: worker pairing, job queue, background copy, photo checks, MRP reading, review and accept.
+Name and description suggestions: tested with a stand-in model only. Image enhancement: not built.

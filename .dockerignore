@@ -6,3 +6,4 @@ backend/build
 backend/.gradle
 web/node_modules
 web/dist
+worker

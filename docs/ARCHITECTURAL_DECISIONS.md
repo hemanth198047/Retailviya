@@ -15,3 +15,12 @@
 | 11 | Docker for staging and prod, native processes for dev and test | Repeatable servers, fast local iteration |
 
 Made without owner guidance: 3, 6, 7, 8, 11; role permissions (in `Role.java`); SKU format `SKU-000001`.
+
+## Local AI (Phase 2)
+- The queue is a PostgreSQL table claimed with `for update skip locked`; no separate broker.
+- `ai_worker` has no row-level security, like `user_session`: the token is looked up before the business is known.
+  Each worker belongs to one business, and the isolation test covers it.
+- Nothing is queued until a worker is paired.
+- AI output is stored as suggestions. Only a person with review rights can apply one.
+- Background removal is a separate copy, shown publicly only when a reviewer chooses it.
+- Default vision model `qwen3-vl:8b` through Ollama (chosen for licence and 12 GB card; untested here).

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
+import { AiReview } from '../ai'
 import { api, statusLabel, uuid, type Product } from '../api'
 import { useSession } from '../session'
 
@@ -133,6 +134,7 @@ export function ProductDetail() {
           </fieldset>
         </form>
       </div>
+      <AiReview productId={p.id} imageCount={p.images.length} onChange={load} />
       <section className="panel">
         <h2>History</h2>
         <ul className="list">

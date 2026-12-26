@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.retailviya.ai.AiQueue;
 import com.retailviya.platform.ApiException;
 import com.retailviya.platform.Audit;
 import com.retailviya.platform.CurrentUser;
@@ -42,8 +43,10 @@ class ImageController {
     private final TenantTx tx;
     private final ImageStore store;
     private final Audit audit;
+    private final AiQueue ai;
 
-    ImageController(JdbcClient db, TenantTx tx, ImageStore store, Audit audit) {
+    ImageController(JdbcClient db, TenantTx tx, ImageStore store, Audit audit, AiQueue ai) {
+        this.ai = ai;
         this.db = db;
         this.tx = tx;
         this.store = store;
@@ -76,6 +79,7 @@ class ImageController {
                     .params(me.tenantId(), id, productId, stored.contentType(), stored.width(), stored.height(),
                             (long) bytes.length, hash)
                     .update();
+            ai.photoAdded(me.tenantId(), productId, id);
             audit.record(me, "PHOTO_ADDED", productId, stored.width() + "x" + stored.height());
             return Map.of("id", id);
         });
@@ -108,9 +112,13 @@ class ImageController {
         String type = tx.run(me.tenantId(), () -> db.sql("select content_type from product_image where id = ?")
                 .param(imageId).query(String.class).optional()
                 .orElseThrow(() -> ApiException.notFound("Photograph not found.")));
+        if (!java.nio.file.Files.exists(store.path(me.tenantId(), imageId, variant))) {
+            throw ApiException.notFound("Photograph not found.");
+        }
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
-                .contentType(variant == ImageStore.Variant.original ? MediaType.parseMediaType(type) : MediaType.IMAGE_JPEG)
+                .contentType(variant == ImageStore.Variant.original ? MediaType.parseMediaType(type)
+                        : variant == ImageStore.Variant.transparent ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG)
                 .body(new FileSystemResource(store.path(me.tenantId(), imageId, variant)));
     }
 

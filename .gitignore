@@ -18,3 +18,10 @@ web/dist/
 backups/
 deploy/env/*.env
 .env
+
+# AI worker
+worker/.venv/
+worker/models/
+worker/worker.env
+__pycache__/
+.pytest_cache/

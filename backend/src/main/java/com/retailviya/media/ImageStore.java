@@ -30,7 +30,7 @@ import com.retailviya.platform.AppProperties;
  */
 @Component
 public class ImageStore {
-    public enum Variant { original, display, thumb }
+    public enum Variant { original, display, thumb, cutout, cutoutthumb, transparent }
 
     public record Stored(String contentType, int width, int height) {
     }
@@ -43,8 +43,12 @@ public class ImageStore {
     }
 
     public Path path(UUID tenantId, UUID imageId, Variant variant) {
-        return root.resolve(tenantId.toString()).resolve(imageId + "-" + variant.name()
-                + (variant == Variant.original ? ".bin" : ".jpg"));
+        String extension = switch (variant) {
+            case original -> ".bin";
+            case transparent -> ".png";
+            default -> ".jpg";
+        };
+        return root.resolve(tenantId.toString()).resolve(imageId + "-" + variant.name() + extension);
     }
 
     public Stored save(UUID tenantId, UUID imageId, byte[] bytes) {
@@ -87,6 +91,34 @@ public class ImageStore {
                 throw u;
             }
             throw ApiException.badRequest("The photograph could not be read.");
+        }
+    }
+
+    /** Stores a background-removed copy: the transparent original from the worker and white-background versions. */
+    public void saveCutout(UUID tenantId, UUID imageId, byte[] png) {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(png))) {
+            var readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw ApiException.badRequest("The cut-out is not an image.");
+            }
+            ImageReader reader = readers.next();
+            BufferedImage source;
+            try {
+                reader.setInput(in);
+                if (!reader.getFormatName().equalsIgnoreCase("png") || (long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                    throw ApiException.badRequest("The cut-out must be a PNG under 40 megapixels.");
+                }
+                source = reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+            Files.createDirectories(path(tenantId, imageId, Variant.cutout).getParent());
+            Files.write(path(tenantId, imageId, Variant.transparent), png);
+            BufferedImage white = render(source, 1, 1600);
+            ImageIO.write(white, "jpg", path(tenantId, imageId, Variant.cutout).toFile());
+            ImageIO.write(render(white, 1, 360), "jpg", path(tenantId, imageId, Variant.cutoutthumb).toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

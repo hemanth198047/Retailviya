@@ -13,12 +13,12 @@ Status evidence is in the tracker.
 | 8 | Mobile photography | RV-015 | media/; FoundationTest | In progress |
 | 9 | Express cataloguing | RV-011 | web Capture.tsx, outbox.ts; outbox.test, FoundationTest | Tested |
 | 10 | Voice cataloguing | RV-950 | - | Deferred |
-| 11 | Image processing | RV-100 | - | Not started |
-| 12 | Photography quality | RV-100 | - | Not started |
-| 13 | Product recognition | RV-100 | - | Not started |
+| 11 | Image processing | RV-100 | V2, ai/, worker/ | Partly: background removal, originals kept; no enhancement |
+| 12 | Photography quality | RV-100 | V2, ai/, worker/ | Partly: blur, light, size, framing; uncalibrated |
+| 13 | Product recognition | RV-100 | V2, ai/, worker/ | Partly: name and category proposals; real model untested |
 | 14 | Barcode recognition | RV-012 | scan.tsx, Barcodes.java, Labels.tsx | In progress |
-| 15 | OCR | RV-100 | - | Not started |
-| 16 | Product descriptions | RV-100 | - | Not started (manual entry only) |
+| 15 | OCR | RV-100 | V2, ai/, worker/ | Partly: text and MRP; real labels untested |
+| 16 | Product descriptions | RV-100 | V2, ai/, worker/ | Partly: proposals for approval; real model untested |
 | 17 | Category management | RV-010 | catalog/ProductController, V1 migration | In progress (flat list) |
 | 18 | Variants | RV-200 | - | Not started |
 | 19 | Duplicate detection | RV-200 | - | Not started (barcode only) |
@@ -36,8 +36,8 @@ Status evidence is in the tracker.
 | 31 | Bulk publishing | RV-014 | PublicController; FoundationTest | Tested |
 | 32 | Incremental launch | RV-014 | PublicController; FoundationTest | In progress (publish any subset) |
 | 33 | Budget and workforce calculator | RV-800 | - | Not started |
-| 34 | AI job orchestration | RV-100 | - | Not started |
-| 35 | Local AI worker | RV-100 | - | Not started |
+| 34 | AI job orchestration | RV-100 | V2, ai/, worker/ | Built: queue, retry, cancel, lease |
+| 35 | Local AI worker | RV-100 | V2, ai/, worker/ | Built; not tried on Windows hardware or GPU |
 | 36 | Asset storage | RV-015 | media/; FoundationTest | In progress |
 | 37 | Database design | DATABASE_DESIGN.md | - | Implemented |
 | 38 | UI/UX | web/ | - | In progress |

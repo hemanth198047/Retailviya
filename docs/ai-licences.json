@@ -1,0 +1,17 @@
+{
+  "checked": "2026-12-26",
+  "note": "Package licences read from installed metadata unless stated. Not a legal review.",
+  "components": [
+    {"name": "rembg", "version": "2.0.98", "licence": "MIT", "evidence": "package metadata"},
+    {"name": "u2netp weights", "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8", "licence": "Apache-2.0", "evidence": "github.com/xuebinqin/U-2-Net"},
+    {"name": "onnxruntime", "version": "1.32.0", "licence": "MIT", "evidence": "package metadata"},
+    {"name": "opencv-python-headless", "version": "5.1.0.95", "licence": "Apache-2.0", "evidence": "package metadata; bundles third-party libraries with their own licences"},
+    {"name": "pillow", "version": "13.0.0", "licence": "MIT-CMU", "evidence": "package metadata"},
+    {"name": "numpy", "version": "2.5.5", "licence": "BSD-3-Clause and others", "evidence": "package metadata"},
+    {"name": "pytesseract", "version": "0.3.13", "licence": "Apache-2.0", "evidence": "package metadata"},
+    {"name": "requests", "version": "2.34.2", "licence": "Apache-2.0", "evidence": "package metadata"},
+    {"name": "Tesseract OCR", "licence": "Apache-2.0", "evidence": "upstream project, not re-checked today"},
+    {"name": "Ollama", "licence": "MIT", "evidence": "upstream project"},
+    {"name": "qwen3-vl:8b", "licence": "Apache-2.0", "evidence": "Ollama library page as found by web search; not downloaded"}
+  ]
+}

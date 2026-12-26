@@ -80,14 +80,17 @@ class PublicController {
     ResponseEntity<Resource> image(@PathVariable String slug, @PathVariable UUID imageId,
                                    @PathVariable ImageStore.Variant variant) {
         Shop shop = shop(slug);
-        if (variant == ImageStore.Variant.original) {
+        if (variant != ImageStore.Variant.display && variant != ImageStore.Variant.thumb) {
             throw ApiException.notFound("Not found.");
         }
-        boolean visible = tx.run(shop.id(), () -> db.sql("""
-                        select count(*) from product_image i join product p on p.id = i.product_id
-                        where i.id = ? and p.status = 'PUBLISHED'""").param(imageId).query(Long.class).single() > 0);
-        if (!visible) {
+        Boolean useCutout = tx.run(shop.id(), () -> db.sql("""
+                        select i.use_cutout from product_image i join product p on p.id = i.product_id
+                        where i.id = ? and p.status = 'PUBLISHED'""").param(imageId).query(Boolean.class).optional().orElse(null));
+        if (useCutout == null) {
             throw ApiException.notFound("Not found.");
+        }
+        if (useCutout) {
+            variant = variant == ImageStore.Variant.thumb ? ImageStore.Variant.cutoutthumb : ImageStore.Variant.cutout;
         }
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
                 .contentType(MediaType.IMAGE_JPEG)

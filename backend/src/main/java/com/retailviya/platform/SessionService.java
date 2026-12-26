@@ -61,7 +61,7 @@ public class SessionService {
                 .maxAge(token.isEmpty() ? Duration.ZERO : Duration.ofHours(props.sessionHours())).build();
     }
 
-    private static String sha256(String value) {
+    public static String sha256(String value) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {

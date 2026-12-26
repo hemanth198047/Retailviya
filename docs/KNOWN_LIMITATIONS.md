@@ -10,3 +10,10 @@
 - Performance at 15,000 or 100,000 products has not been measured.
 - Containers and PowerShell start and stop are checked by CI on
   Linux, not on Windows itself. PowerShell backup and restore have never been run.
+
+## Local AI
+- Image enhancement is not built.
+- The vision model has only been exercised against a test stand-in.
+- Not tried on an NVIDIA card or a Windows desktop.
+- No job priorities beyond photographs first. No automatic start after reboot.
+- The worker token is stored as plain text on the worker computer.

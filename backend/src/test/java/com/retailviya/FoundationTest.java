@@ -60,12 +60,19 @@ class FoundationTest {
     private class Client {
         private final HttpClient http = HttpClient.newHttpClient();
         private String cookie = "";
+        private String bearer;
+
+        Client bearer(String token) {
+            bearer = token;
+            return this;
+        }
 
         Reply send(String method, String path, String body, String contentType, boolean csrfHeader, byte[] raw) {
             var b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
             if (contentType != null) b.header("Content-Type", contentType);
             if (csrfHeader) b.header("X-Requested-With", "retailviya");
             if (!cookie.isEmpty()) b.header("Cookie", cookie);
+            if (bearer != null) b.header("Authorization", "Bearer " + bearer);
             var publisher = raw != null ? HttpRequest.BodyPublishers.ofByteArray(raw)
                     : body != null ? HttpRequest.BodyPublishers.ofString(body) : HttpRequest.BodyPublishers.noBody();
             try {
@@ -254,5 +261,116 @@ class FoundationTest {
         }
         assertThat(new Client().post("/api/v1/auth/login",
                 "{\"email\":\"%s\",\"password\":\"long-test-password\"}".formatted(email)).status()).isEqualTo(429);
+    }
+
+    private static byte[] png(int w, int h) throws IOException {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB), "png", out);
+        return out.toByteArray();
+    }
+
+    private Reply result(Client c, String jobId, String json, byte[] cutout) {
+        var out = new ByteArrayOutputStream();
+        out.writeBytes(("--b\r\nContent-Disposition: form-data; name=\"result\"\r\nContent-Type: application/json\r\n\r\n"
+                + json + "\r\n").getBytes(StandardCharsets.UTF_8));
+        if (cutout != null) {
+            out.writeBytes(("--b\r\nContent-Disposition: form-data; name=\"cutout\"; filename=\"c.png\"\r\n"
+                    + "Content-Type: image/png\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            out.writeBytes(cutout);
+            out.writeBytes("\r\n".getBytes(StandardCharsets.UTF_8));
+        }
+        out.writeBytes("--b--\r\n".getBytes(StandardCharsets.UTF_8));
+        return c.send("POST", "/api/worker/v1/jobs/" + jobId + "/result", null, "multipart/form-data; boundary=b", true,
+                out.toByteArray());
+    }
+
+    @Test
+    void aiOutputIsOnlyAProposalUntilAPersonAcceptsIt() throws IOException {
+        Client owner = owner("AI Store");
+        Client operator = member(owner, "OPERATOR");
+        String id = operator.post("/api/v1/products", capture(UUID.randomUUID(), "", ",\"sellingPrice\":400,\"quantity\":1"))
+                .body().get("id").asString();
+        String imageId = operator.upload("/api/v1/products/" + id + "/images", jpeg(300, 300)).body().get("id").asString();
+        owner.post("/api/v1/categories", "{\"name\":\"Idols\"}");
+
+        // Pairing queues the photograph that was taken before there was a worker.
+        assertThat(operator.post("/api/v1/ai/workers", "{\"name\":\"x\"}").status()).isEqualTo(403);
+        Reply paired = owner.post("/api/v1/ai/workers", "{\"name\":\"Shop PC\"}");
+        assertThat(paired.body().get("queued").asInt()).isEqualTo(1);
+        String token = paired.body().get("token").asString();
+        operator.post("/api/v1/workflow", workflow("SUBMIT", id, ""));
+
+        Client w = new Client().bearer(token);
+        String claim = "{\"kinds\":[\"PHOTO\",\"DESCRIBE\"]}";
+        assertThat(new Client().bearer("wrong").post("/api/worker/v1/claim", claim).status()).isEqualTo(401);
+        JsonNode photo = w.post("/api/worker/v1/claim", claim).body();
+        assertThat(photo.get("kind").asString()).isEqualTo("PHOTO");
+        String photoJob = photo.get("id").asString();
+        assertThat(w.get("/api/worker/v1/jobs/" + photoJob + "/images/" + imageId).status()).isEqualTo(200);
+
+        // Another business's worker can neither see the job nor the photograph.
+        Client other = owner("Other AI Store");
+        Client intruder = new Client().bearer(
+                other.post("/api/v1/ai/workers", "{\"name\":\"y\"}").body().get("token").asString());
+        assertThat(intruder.post("/api/worker/v1/claim", claim).status()).isEqualTo(204);
+        assertThat(intruder.get("/api/worker/v1/jobs/" + photoJob + "/images/" + imageId).status()).isEqualTo(409);
+
+        assertThat(result(w, photoJob, """
+                {"photo":{"sharpness":12.5,"brightness":90,"issues":["Blurred"],"ocrText":"MRP 499","mrp":499},"durationMs":10}
+                """, png(300, 300)).status()).isEqualTo(204);
+        JsonNode describe = w.post("/api/worker/v1/claim", claim).body();
+        assertThat(describe.get("categories").get(0).asString()).isEqualTo("Idols");
+        assertThat(result(w, describe.get("id").asString(), """
+                {"description":{"title":"Golden idol","description":"A golden coloured idol.","category":"Invented"},
+                 "model":"test-model","durationMs":10}""", null).status()).isEqualTo(204);
+
+        // Nothing has changed on the product yet, and an invented category is dropped.
+        assertThat(owner.get("/api/v1/products/" + id).body().get("title").asString()).isEmpty();
+        JsonNode ai = owner.get("/api/v1/products/" + id + "/ai").body();
+        assertThat(ai.get("suggestions").size()).isEqualTo(3);
+        assertThat(ai.get("images").get(0).get("has_cutout").asBoolean()).isTrue();
+        assertThat(other.get("/api/v1/products/" + id + "/ai").body().get("suggestions").size()).isZero();
+        for (JsonNode s : ai.get("suggestions")) {
+            String path = "/api/v1/products/" + id + "/suggestions/" + s.get("id").asString();
+            assertThat(operator.post(path, "{\"accept\":true}").status()).isEqualTo(403);
+            assertThat(owner.post(path, "{\"accept\":true}").status()).isEqualTo(204);
+        }
+        JsonNode product = owner.get("/api/v1/products/" + id).body();
+        assertThat(product.get("title").asString()).isEqualTo("Golden idol");
+        assertThat(product.get("mrp").asInt()).isEqualTo(499);
+        assertThat(owner.post("/api/v1/products/" + id + "/images/" + imageId + "/cutout", "{\"use\":true}").status())
+                .isEqualTo(204);
+        assertThat(owner.get("/api/v1/images/" + imageId + "/cutout").status()).isEqualTo(200);
+
+        // The public sees the chosen copy, never the cut-out file names or the original.
+        owner.post("/api/v1/workflow", workflow("APPROVE", id, ""));
+        owner.post("/api/v1/workflow", workflow("PUBLISH", id, ""));
+        String slug = owner.get("/api/v1/auth/me").body().get("business").get("slug").asString();
+        owner.send("PUT", "/api/v1/business", "{\"name\":\"AI Store\",\"currency\":\"INR\",\"timeZone\":\"Asia/Kolkata\",\"catalogueOn\":true}",
+                "application/json", true, null);
+        String pub = "/api/public/catalogue/" + slug + "/images/" + imageId + "/";
+        assertThat(new Client().get(pub + "display").status()).isEqualTo(200);
+        assertThat(new Client().get(pub + "transparent").status()).isEqualTo(404);
+    }
+
+    @Test
+    void failedJobsBackOffThenStopAndRevokedWorkersAreShutOut() throws IOException {
+        Client owner = owner("Retry Store");
+        Reply paired = owner.post("/api/v1/ai/workers", "{\"name\":\"PC\"}");
+        Client w = new Client().bearer(paired.body().get("token").asString());
+        String id = owner.post("/api/v1/products", capture(UUID.randomUUID(), "", "")).body().get("id").asString();
+        owner.upload("/api/v1/products/" + id + "/images", jpeg(40, 40));
+        String claim = "{\"kinds\":[\"PHOTO\"]}";
+        String job = w.post("/api/worker/v1/claim", claim).body().get("id").asString();
+        assertThat(w.post("/api/worker/v1/jobs/" + job + "/fail", "{\"error\":\"out of memory\"}").status()).isEqualTo(204);
+        // Waiting for its backoff, so not offered again yet, and the old lease is gone.
+        assertThat(w.post("/api/worker/v1/claim", claim).status()).isEqualTo(204);
+        assertThat(w.post("/api/worker/v1/jobs/" + job + "/heartbeat", "{}").status()).isEqualTo(409);
+        assertThat(owner.post("/api/v1/ai/jobs/" + job, "{\"action\":\"CANCEL\"}").status()).isEqualTo(204);
+        assertThat(owner.post("/api/v1/ai/jobs/" + job, "{\"action\":\"RETRY\"}").status()).isEqualTo(204);
+        assertThat(w.post("/api/worker/v1/claim", claim).status()).isEqualTo(200);
+        assertThat(owner.send("DELETE", "/api/v1/ai/workers/" + paired.body().get("id").asString(), null, null, true, null)
+                .status()).isEqualTo(204);
+        assertThat(w.post("/api/worker/v1/claim", claim).status()).isEqualTo(401);
     }
 }

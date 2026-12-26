@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.retailviya.ai.AiQueue;
 import com.retailviya.platform.ApiException;
 import com.retailviya.platform.Audit;
 import com.retailviya.platform.CurrentUser;
@@ -56,8 +57,10 @@ class WorkflowController {
     private final TenantTx tx;
     private final ProductRepository products;
     private final Audit audit;
+    private final AiQueue ai;
 
-    WorkflowController(JdbcClient db, TenantTx tx, ProductRepository products, Audit audit) {
+    WorkflowController(JdbcClient db, TenantTx tx, ProductRepository products, Audit audit, AiQueue ai) {
+        this.ai = ai;
         this.db = db;
         this.tx = tx;
         this.products = products;
@@ -106,6 +109,9 @@ class WorkflowController {
                           published_at = case when ? = 'PUBLISHED' then now() else published_at end
                         where id = ?""")
                 .params(java.util.Arrays.asList(r.action().to, reason, r.action().to, id)).update();
+        if (r.action() == Action.SUBMIT) {
+            ai.describe(me.tenantId(), id);
+        }
         audit.record(me, "STATUS_" + r.action().to, id, from + " -> " + r.action().to + (reason == null ? "" : ": " + reason));
     }
 

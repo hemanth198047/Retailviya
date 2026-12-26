@@ -50,6 +50,8 @@ class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
+                        // Workers authenticate with their own bearer token inside WorkerController.
+                        .requestMatchers("/api/worker/**").permitAll()
                         .requestMatchers("/api/**", "/v3/api-docs/**").authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(new ApiFilter(sessions), UsernamePasswordAuthenticationFilter.class);

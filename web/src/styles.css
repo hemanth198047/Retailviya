@@ -28,8 +28,8 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible, label:focus-within.bigbutton { outline: 3px solid #e2a100; outline-offset: 2px; }
 form > button { width: 100%; margin-bottom: 8px; }
 .row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
-.row input, .row select { flex: 1; }
-.row button { white-space: nowrap; margin-top: 4px; }
+.row input, .row select { flex: 1; min-width: 0; }
+.row button, form.row > button { width: auto; white-space: nowrap; margin: 4px 0 0; }
 .big { min-height: 56px; font-size: 1.1rem; }
 .bigbutton { display: block; padding: 24px; text-align: center; border: 2px dashed var(--brand); border-radius: var(--radius); color: var(--brand); font-size: 1.15rem; font-weight: 600; cursor: pointer; }
 .bigbutton input, .filelink input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -71,3 +71,10 @@ td .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; di
 .label span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .label svg { max-width: 100%; }
 @media print { .noprint { display: none; } :root, body { background: #fff; } main { padding: 0; } .label { border: 0; } }
+
+.compare { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
+.compare figure { margin: 0; }
+.compare img { width: 160px; height: 160px; object-fit: contain; }
+.compare > div { flex: 1 1 14rem; min-width: 0; }
+.compare pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+code.token { display: block; overflow-wrap: anywhere; user-select: all; margin-block: .5rem; }

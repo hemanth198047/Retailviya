@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { AiPanel } from '../ai'
 import { api } from '../api'
 import { useSession } from '../session'
 
@@ -46,6 +47,7 @@ export function Settings() {
           <button>Save</button>
         </form>
       ) : <p className="muted">Only the owner can change business settings.</p>}
+      {can('MANAGE_TASKS') && <AiPanel />}
       {can('MANAGE_TASKS') && (
         <section className="panel">
           <h2>Team</h2>

@@ -19,7 +19,7 @@ Statuses: Not started, In progress, Implemented, Tested, Verified, Blocked, Defe
 | RV-018 | Command centre | Overview (21, 112) | 1 | P1 | In progress | Counts only |
 | RV-019 | Marketplace | Abhixo contract (87) | 1 | P1 | Blocked | Needs Abhixo repository |
 | RV-020 | WhatsApp | Manual share and enquiry links (51) | 4 | P2 | Implemented | Links only |
-| RV-100 | AI | Local worker, image and text processing (19, 24-27, 35, 36) | 2 | P1 | Not started | |
+| RV-100 | AI | Local worker, image and text processing (19, 24-27, 35, 36) | 2 | P1 | Partly done | Server tests, worker tests, browser run with a stand-in vision model. Missing: image enhancement, real vision model, GPU and Windows trial |
 | RV-200 | Supplier | Imports, rights, duplicates, variants (29, 30, 40-43) | 3 | P1 | Not started | |
 | RV-300 | Catalogue | PDF catalogues, QR (50, 64-67, 71) | 4 | P1 | Not started | |
 | RV-400 | Design, Brand, Social, Campaign | (55-58, 73-80, 109-111) | 5 | P2 | Not started | |
@@ -30,5 +30,5 @@ Statuses: Not started, In progress, Implemented, Tested, Verified, Blocked, Defe
 | RV-900 | Automation, SaaS billing | (106-108, 115-121) | 10 | P3 | Not started | Only a product limit exists |
 | RV-950 | Advanced | (26, 39, 43) | 11 | P3 | Deferred | |
 
-**Next recommended task:** try capture on a real phone over HTTPS with 20 products, fix what it shows, then RV-100
-background removal, or RV-200 Excel import if supplier files arrive first.
+**Next recommended task:** set up the worker on the shop PC and run 20 real products through it, then decide on image
+enhancement and threshold tuning from what goes wrong.
