@@ -509,4 +509,45 @@ class FoundationTest {
         assertThat(other.send("DELETE", "/api/v1/designs/" + design, null, null, true, null).status()).isEqualTo(404);
         assertThat(other.put("/api/v1/calendar/" + entry, "{\"done\":true}").status()).isEqualTo(404);
     }
+
+    @Test
+    void ordersTakeNoMoneyDeductStockOnConfirmationAndStayInTheirBusiness() throws IOException {
+        Client owner = owner("Order Store");
+        String id = published(owner, "Lamp", 500, 3);
+        String slug = openShop(owner, "Order Store", "");
+        String order = "{\"requestId\":\"%s\",\"name\":\"Ravi\",\"phone\":\"9800000001\",\"fulfilment\":\"PICKUP\","
+                + "\"marketingConsent\":true,\"lines\":[{\"productId\":\"" + id + "\",\"quantity\":%d}]}";
+        String path = "/api/public/catalogue/" + slug + "/orders";
+        assertThat(new Client().post(path, order.formatted(UUID.randomUUID(), 1)).status()).isEqualTo(404);
+        assertThat(owner.put("/api/v1/storefront", "{\"storeOn\":true,\"deliveryOn\":false,\"deliveryFee\":0,\"loyaltyRate\":10}")
+                .status()).isEqualTo(200);
+        assertThat(new Client().post(path, order.formatted(UUID.randomUUID(), 4)).status()).isEqualTo(409);
+        UUID request = UUID.randomUUID();
+        assertThat(new Client().post(path, order.formatted(request, 2)).body().get("total").asInt()).isEqualTo(1000);
+        assertThat(new Client().post(path, order.formatted(request, 2)).body().get("number").asInt()).isEqualTo(1);
+        assertThat(owner.get("/api/v1/products/" + id).body().get("stock_qty").asInt()).isEqualTo(3);
+
+        Client other = owner("Other Order Store");
+        JsonNode placed = owner.get("/api/v1/orders").body().get("orders");
+        assertThat(placed.size()).isEqualTo(1);
+        String orderId = placed.get(0).get("id").asString();
+        assertThat(other.get("/api/v1/orders").body().get("orders").size()).isZero();
+        assertThat(other.post("/api/v1/orders/" + orderId, "{\"action\":\"CONFIRM\"}").status()).isEqualTo(404);
+        assertThat(member(owner, "OPERATOR").get("/api/v1/orders").status()).isEqualTo(403);
+
+        String act = "/api/v1/orders/" + orderId;
+        assertThat(owner.post(act, "{\"action\":\"CONFIRM\"}").status()).isEqualTo(204);
+        assertThat(owner.get("/api/v1/products/" + id).body().get("stock_qty").asInt()).isEqualTo(1);
+        assertThat(owner.post(act, "{\"action\":\"CONFIRM\"}").status()).isEqualTo(409);
+        assertThat(owner.post(act, "{\"action\":\"FULFIL\"}").status()).isEqualTo(204);
+        assertThat(owner.post(act, "{\"action\":\"CANCEL\"}").status()).isEqualTo(409);
+        JsonNode customer = owner.get("/api/v1/customers").body().get(0);
+        assertThat(customer.get("points").asInt()).isEqualTo(100);
+        String points = "/api/v1/customers/" + customer.get("id").asString() + "/points";
+        assertThat(owner.post(points, "{\"points\":-101,\"reason\":\"x\"}").status()).isEqualTo(409);
+        assertThat(owner.post(points, "{\"points\":-100,\"reason\":\"Redeemed\"}").status()).isEqualTo(204);
+        assertThat(new Client().post("/api/public/catalogue/" + slug + "/enquiries",
+                "{\"name\":\"Ravi\",\"phone\":\"9800000001\",\"message\":\"Bigger size?\"}").status()).isEqualTo(201);
+        assertThat(owner.get("/api/v1/orders").body().get("enquiries").size()).isEqualTo(1);
+    }
 }

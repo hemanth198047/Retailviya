@@ -102,7 +102,12 @@ class SharingController {
     List<Map<String, Object>> list(@AuthenticationPrincipal CurrentUser me) {
         me.require(Permission.MANAGE_TASKS);
         return tx.run(me.tenantId(), () -> db.sql("""
-                select c.id, c.name, c.phone, c.marketing_consent, c.created_at from customer c
+                select c.id, c.name, c.phone, c.marketing_consent, c.created_at,
+                  (select count(*) from shop_order o where o.customer_id = c.id and o.status = 'FULFILLED') as orders,
+                  (select coalesce(sum(o.total), 0) from shop_order o where o.customer_id = c.id and o.status = 'FULFILLED') as spent,
+                  (select max(o.created_at) from shop_order o where o.customer_id = c.id and o.status = 'FULFILLED') as last_order,
+                  (select coalesce(sum(l.points), 0) from loyalty_entry l where l.customer_id = c.id) as points
+                from customer c
                 order by c.created_at desc limit 2000""").query().listOfRows());
     }
 

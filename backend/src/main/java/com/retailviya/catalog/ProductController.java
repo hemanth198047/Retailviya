@@ -225,7 +225,7 @@ class ProductController {
             case RECEIPT, RETURN -> m.delta() > 0;
             case DAMAGE -> m.delta() < 0;
             case ADJUSTMENT -> m.delta() != 0;
-            case OPENING -> false;
+            case OPENING, SALE -> false; // sales are written by order confirmation only
         };
         if (!signOk) {
             throw ApiException.badRequest("The quantity change does not match the movement type.");

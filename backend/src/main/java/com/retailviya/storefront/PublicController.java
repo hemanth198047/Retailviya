@@ -86,6 +86,8 @@ class PublicController {
             out.put("currency", shop.currency());
             out.put("whatsapp", shop.whatsapp());
             out.put("total", total);
+            db.sql("select delivery_on, delivery_fee from tenant where id = ? and store_on").param(shop.id()).query()
+                    .listOfRows().stream().findFirst().ifPresent(store -> out.put("store", store));
             out.put("items", items);
             return out;
         });

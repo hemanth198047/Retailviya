@@ -12,7 +12,7 @@ import com.retailviya.platform.CurrentUser;
 /** The only writer of stock quantities. Must run inside a TenantTx. */
 @Component
 public class StockLedger {
-    public enum Kind { OPENING, RECEIPT, ADJUSTMENT, DAMAGE, RETURN }
+    public enum Kind { OPENING, RECEIPT, ADJUSTMENT, DAMAGE, RETURN, SALE }
 
     private final JdbcClient db;
 

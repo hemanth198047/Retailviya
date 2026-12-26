@@ -1,12 +1,20 @@
 import QRCode from 'qrcode'
 import { useCallback, useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, money } from '../api'
 import { useNotice } from '../notice'
 import { useSession } from '../session'
 import { waLink } from './Catalogue'
 
 type Collection = { id: string; name: string; template: string; products: number; published: number }
-type Customer = { id: string; name: string; phone: string; marketing_consent: boolean }
+type Customer = { id: string; name: string; phone: string; marketing_consent: boolean; orders: number; spent: number; last_order: string | null; points: number }
+
+const SEGMENTS: Record<string, [string, (c: Customer) => boolean]> = {
+  all: ['All customers', () => true],
+  consented: ['Agreed to offers', (c) => c.marketing_consent],
+  buyers: ['Have bought', (c) => c.orders > 0],
+  repeat: ['Bought more than once', (c) => c.orders > 1],
+  quiet: ['No purchase in 90 days', (c) => c.orders > 0 && Date.now() - new Date(c.last_order!).getTime() > 90 * 864e5],
+}
 
 function Qr({ url }: { url: string }) {
   const [src, setSrc] = useState('')
@@ -34,6 +42,7 @@ export function Share() {
   const [collections, setCollections] = useState<Collection[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [message, setMessage] = useState('')
+  const [segment, setSegment] = useState('all')
   const home = `${location.origin}/c/${me.business.slug}`
   const load = useCallback(() => {
     api('GET', '/api/v1/collections').then(setCollections).catch(() => {})
@@ -77,11 +86,18 @@ export function Share() {
             <button>Add</button>
           </form>
           <label>Message<textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={`New arrivals at ${me.business.name}: ${home}`} /></label>
+          <label>Segment<select value={segment} onChange={(e) => setSegment(e.target.value)}>{Object.entries(SEGMENTS).map(([k, [label]]) => <option key={k} value={k}>{label} ({customers.filter(SEGMENTS[k][1]).length})</option>)}</select></label>
           <ul className="list">
-            {customers.map((c) => (
+            {customers.filter(SEGMENTS[segment][1]).map((c) => (
               <li key={c.id}>
-                <span>{c.name} <span className="muted">{c.phone}</span></span>
+                <span>{c.name} <span className="muted">{c.phone} · {c.orders} orders, {money(c.spent, me.business.currency)} · {c.points} points</span></span>
                 <span className="row">
+                  <button className="secondary" onClick={() => {
+                    const points = Number(prompt('Points to add. Use a minus sign to redeem.'))
+                    if (!points) return
+                    const reason = prompt('Reason')
+                    if (reason?.trim()) run(async () => { await api('POST', `/api/v1/customers/${c.id}/points`, { points, reason }); load() }, 'Points updated.')
+                  }}>Points</button>
                   {c.marketing_consent && message.trim() && <a className="button" href={waLink(c.phone, `${message.trim()}\nReply STOP to stop these messages.`)} target="_blank" rel="noreferrer">WhatsApp</a>}
                   <button className="secondary" onClick={() => {
                     const source = prompt(c.marketing_consent ? 'How did they ask to stop?' : 'How and when did they agree to receive offers?')

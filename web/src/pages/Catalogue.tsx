@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, money } from '../api'
+import { Checkout, EnquiryForm, useCart, type Store } from './Shop'
 
 export type Item = { id: string; sku: string; title: string; description: string; selling_price: number; mrp: number | null; category: string | null; variant_group: string | null; variant_label: string | null; available: boolean; image_id: string | null }
-export type Data = { name: string; currency: string; whatsapp: string | null; total: number; items: Item[]; collection?: { name: string; template: string } }
+export type Data = { name: string; currency: string; whatsapp: string | null; total: number; items: Item[]; collection?: { name: string; template: string }; store?: Store }
 
 export const waLink = (to: string | null, text: string) => `https://wa.me/${to ?? ''}?text=${encodeURIComponent(text)}`
 
@@ -14,6 +15,7 @@ export function Catalogue() {
   const [page, setPage] = useState(0)
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
+  const cart = useCart(slug!)
 
   useEffect(() => {
     const query = new URLSearchParams({ q, page: String(page), ...(collection && { collection }), ...(sku && { sku }) })
@@ -37,6 +39,7 @@ export function Catalogue() {
         {(sku || collection) && <Link to={`/c/${slug}`}>All products</Link>}
         <a className="button secondary" href={waLink(null, `${data.collection?.name ?? items[0]?.title ?? data.name}: ${here}`)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
         {collection && <button className="secondary" onClick={() => print()}>Print or save as PDF</button>}
+        {data.store && cart.lines.length > 0 && <a className="button" href="#cart">Cart ({cart.lines.reduce((n, l) => n + l.quantity, 0)})</a>}
       </div>
       {items.length === 0 && <p className="muted">No products to show yet.</p>}
       {template === 'PRICELIST' ? (
@@ -57,6 +60,7 @@ export function Catalogue() {
                 </p>
                 {p.description && <p>{p.description}</p>}
                 {!p.available && <p className="badtext">Out of stock</p>}
+                {data.store && p.available && <button className="noprint" onClick={() => cart.add(p)}>Add to cart</button>}{' '}
                 {data.whatsapp && (
                   <a className="button noprint" target="_blank" rel="noreferrer"
                     href={waLink(data.whatsapp, `I am interested in ${p.title} (${p.sku}), ${money(p.selling_price, data.currency)}. ${home}/p/${p.sku}`)}>
@@ -68,6 +72,8 @@ export function Catalogue() {
           ))}
         </div>
       )}
+      {data.store && sku && items[0]?.sku === sku && <EnquiryForm slug={slug!} productId={items[0].id} />}
+      {data.store && <Checkout slug={slug!} currency={data.currency} store={data.store} cart={cart} />}
       {data.total > 48 && (
         <div className="toolbar noprint">
           <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
