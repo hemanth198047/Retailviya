@@ -159,7 +159,8 @@ function Reconcile() {
       return { sku: match[1].trim(), quantity: Number(match[2]) }
     })
     const request = result && !result.applied ? result.request : uuid()
-    setResult({ ...(await api('POST', '/api/v1/inventory/reconcile', { requestId: request, apply, lines })), request })
+    const answer = await api<{ lines: Line[]; applied: boolean }>('POST', '/api/v1/inventory/reconcile', { requestId: request, apply, lines })
+    setResult({ ...answer, request })
   }, apply ? 'Stock updated.' : undefined)
 
   return (
