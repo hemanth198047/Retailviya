@@ -373,4 +373,76 @@ class FoundationTest {
                 .status()).isEqualTo(204);
         assertThat(w.post("/api/worker/v1/claim", claim).status()).isEqualTo(401);
     }
+
+    private Reply file(Client c, String path, String name, byte[] bytes) {
+        var out = new ByteArrayOutputStream();
+        out.writeBytes(("--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name + "\"\r\n"
+                + "Content-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.writeBytes(bytes);
+        out.writeBytes("\r\n--b--\r\n".getBytes(StandardCharsets.UTF_8));
+        return c.send("POST", path, null, "multipart/form-data; boundary=b", true, out.toByteArray());
+    }
+
+    @Test
+    void supplierImportCreatesDraftsOnlyAndNeedsPermissionForSupplierPhotos() throws IOException {
+        Client owner = owner("Import Store");
+        Client operator = member(owner, "OPERATOR");
+        Reply preview = file(owner, "/api/v1/imports/preview", "a.csv",
+                "Name,Price,Code\n\"Lamp, brass\",\"1,200\",L1\nLamp two,abc,L2\n".getBytes(StandardCharsets.UTF_8));
+        assertThat(preview.body().get("rows").get(0).get(0).asString()).isEqualTo("Lamp, brass");
+
+        var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+        var sheet = book.createSheet();
+        sheet.createRow(0).createCell(0).setCellValue("Name");
+        sheet.createRow(1).createCell(0).setCellValue("From Excel");
+        var xlsx = new ByteArrayOutputStream();
+        book.write(xlsx);
+        book.close();
+        assertThat(file(owner, "/api/v1/imports/preview", "a.xlsx", xlsx.toByteArray()).body().get("rows").get(0).get(0)
+                .asString()).isEqualTo("From Excel");
+        assertThat(file(owner, "/api/v1/imports/preview", "a.pdf", new byte[]{1, 2}).status()).isEqualTo(400);
+
+        String supplier = owner.post("/api/v1/suppliers", "{\"name\":\"Acme\"}").body().get("id").asString();
+        String rows = "[{\"title\":\"Lamp\",\"sellingPrice\":\"Rs. 1,200\",\"supplierRef\":\"L1\"},"
+                + "{\"title\":\"Lamp two\",\"sellingPrice\":\"abc\"},{\"title\":\"Lamp\"}]";
+        String request = "{\"supplierId\":\"%s\",\"fileName\":\"a.csv\",\"dryRun\":%s,\"rows\":%s}";
+        assertThat(operator.post("/api/v1/imports", request.formatted(supplier, false, rows)).status()).isEqualTo(403);
+        assertThat(owner.post("/api/v1/imports", request.formatted(supplier, true, rows)).body().get("created").asInt()).isEqualTo(1);
+        assertThat(owner.get("/api/v1/products").body().get("total").asInt()).isZero();
+        assertThat(owner.post("/api/v1/imports", request.formatted(supplier, false, rows)).body().get("problems").size()).isEqualTo(2);
+        assertThat(owner.post("/api/v1/imports", request.formatted(supplier, false, rows)).body().get("created").asInt()).isZero();
+        JsonNode p = owner.get("/api/v1/products").body().get("items").get(0);
+        String id = p.get("id").asString();
+        assertThat(p.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(p.get("stock_verified").asBoolean()).isFalse();
+
+        var zipped = new ByteArrayOutputStream();
+        try (var zip = new java.util.zip.ZipOutputStream(zipped)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("../../L1.jpg"));
+            zip.write(jpeg(50, 50));
+            zip.putNextEntry(new java.util.zip.ZipEntry("nobody.jpg"));
+            zip.write(jpeg(51, 51));
+        }
+        Reply pictures = file(owner, "/api/v1/imports/images?supplierId=" + supplier, "p.zip", zipped.toByteArray());
+        assertThat(pictures.body().get("results").get(0).get("result").asString()).isEqualTo("Added");
+        assertThat(pictures.body().get("results").get(1).get("result").asString()).isEqualTo("No product matches.");
+
+        assertThat(owner.post("/api/v1/inventory/reconcile", "{\"requestId\":\"%s\",\"apply\":true,\"lines\":[{\"sku\":\"SKU-000001\",\"quantity\":4}]}"
+                .formatted(UUID.randomUUID())).status()).isEqualTo(200);
+        assertThat(owner.get("/api/v1/products/" + id).body().get("stock_qty").asInt()).isEqualTo(4);
+        owner.post("/api/v1/workflow", workflow("SUBMIT", id, ""));
+        owner.post("/api/v1/workflow", workflow("APPROVE", id, ""));
+        assertThat(owner.post("/api/v1/workflow", workflow("PUBLISH", id, "")).body().get("failed").get(0).get("problem")
+                .asString()).contains("permission");
+        assertThat(owner.put("/api/v1/suppliers/" + supplier, "{\"imagePermission\":true,\"permissionNote\":\"Email 1 Dec\"}")
+                .status()).isEqualTo(200);
+        assertThat(owner.post("/api/v1/workflow", workflow("PUBLISH", id, "")).body().get("done").size()).isEqualTo(1);
+
+        // Another business sees none of it and cannot attach to it.
+        Client other = owner("Other Import Store");
+        assertThat(other.get("/api/v1/suppliers").body().size()).isZero();
+        assertThat(other.post("/api/v1/imports", request.formatted(supplier, false, rows)).status()).isEqualTo(400);
+        String store = other.post("/api/v1/stores", "{\"name\":\"Theirs\"}").body().get("id").asString();
+        assertThat(owner.put("/api/v1/products/" + id + "/placement", "{\"storeId\":\"" + store + "\"}").status()).isEqualTo(400);
+    }
 }

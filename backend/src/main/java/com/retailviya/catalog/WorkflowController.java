@@ -99,6 +99,11 @@ class WorkflowController {
         }
         if (r.action() == Action.SUBMIT || r.action() == Action.APPROVE || r.action() == Action.PUBLISH) {
             List<String> missing = missing(p, r.action() != Action.SUBMIT);
+            if (r.action() == Action.PUBLISH && db.sql("""
+                    select count(*) from product_image i join supplier s on s.id = i.supplier_id
+                    where i.product_id = ? and not s.image_permission""").param(id).query(Long.class).single() > 0) {
+                missing.add("permission to publish the supplier's photographs");
+            }
             if (!missing.isEmpty()) {
                 throw ApiException.badRequest(p.get("sku") + " is missing: " + String.join(", ", missing));
             }

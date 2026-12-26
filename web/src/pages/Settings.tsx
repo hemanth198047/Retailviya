@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AiPanel } from '../ai'
 import { api } from '../api'
+import { useNotice } from '../notice'
 import { useSession } from '../session'
 
 type User = { id: string; full_name: string; email: string; role: string; active: boolean }
@@ -47,6 +48,7 @@ export function Settings() {
           <button>Save</button>
         </form>
       ) : <p className="muted">Only the owner can change business settings.</p>}
+      {can('MANAGE_BUSINESS') && <Stores />}
       {can('MANAGE_TASKS') && <AiPanel />}
       {can('MANAGE_TASKS') && (
         <section className="panel">
@@ -79,5 +81,30 @@ export function Settings() {
         </section>
       )}
     </>
+  )
+}
+
+function Stores() {
+  const { run, view } = useNotice()
+  const [stores, setStores] = useState<{ id: string; name: string; address: string }[]>([])
+  const load = useCallback(() => api('GET', '/api/v1/stores').then(setStores).catch(() => {}), [])
+  useEffect(() => { load() }, [load])
+  return (
+    <section className="panel">
+      <h2>Stores</h2>
+      {view}
+      <ul className="list">{stores.map((s) => <li key={s.id}><span>{s.name}</span><span className="muted">{s.address}</span></li>)}</ul>
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        const form = e.currentTarget
+        run(async () => { await api('POST', '/api/v1/stores', Object.fromEntries(new FormData(form))); form.reset(); await load() }, 'Store added.')
+      }}>
+        <div className="grid2">
+          <label>Store name<input name="name" required maxLength={80} /></label>
+          <label>Address<input name="address" maxLength={300} /></label>
+        </div>
+        <button className="secondary">Add store</button>
+      </form>
+    </section>
   )
 }

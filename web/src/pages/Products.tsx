@@ -13,6 +13,19 @@ export function Products() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState('')
 
+  const [stores, setStores] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => { api('GET', '/api/v1/stores').then(setStores).catch(() => {}) }, [])
+
+  async function bulk(change: Record<string, string>) {
+    try {
+      const result = await api('POST', '/api/v1/products/bulk', { ids: [...selected], ...change })
+      setMessage(`${result.changed} updated.`)
+      load()
+    } catch (e) {
+      setMessage((e as Error).message)
+    }
+  }
+
   const load = useCallback(() => {
     api('GET', `/api/v1/products?status=${status}&q=${encodeURIComponent(q)}&page=${page}`)
       .then(setData)
@@ -67,6 +80,16 @@ export function Products() {
           {can('REVIEW') && <button className="secondary" onClick={() => act('REJECT')}>Reject</button>}
           {can('PUBLISH') && <button onClick={() => act('PUBLISH')}>Publish</button>}
           {can('PUBLISH') && <button className="secondary" onClick={() => act('UNPUBLISH')}>Unpublish</button>}
+          {can('REVIEW') && stores.length > 0 && (
+            <select aria-label="Move to store" value="" onChange={(e) => bulk({ storeId: e.target.value })}>
+              <option value="">Move to store…</option>
+              {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+          {can('REVIEW') && <button className="secondary" onClick={() => {
+            const group = prompt('Variant group name, for example “Cotton kurta”')
+            if (group?.trim()) bulk({ variantGroup: group })
+          }}>Group as variants</button>}
           <Link className="button secondary" to={`/labels?ids=${[...selected].join(',')}`}>Print labels</Link>
         </div>
       )}

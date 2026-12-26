@@ -61,7 +61,8 @@ class PublicController {
             List<Map<String, Object>> items = db.sql("""
                             select p.id, p.sku, p.title, p.description, p.selling_price, p.mrp, c.name as category,
                                    p.stock_qty > 0 as available,
-                                   (select i.id from product_image i where i.product_id = p.id order by i.created_at limit 1) as image_id
+                                   (select i.id from product_image i left join supplier s on s.id = i.supplier_id
+                                     where i.product_id = p.id and (s.id is null or s.image_permission) order by i.created_at limit 1) as image_id
                             from product p left join category c on c.id = p.category_id
                             where p.status = 'PUBLISHED' and p.title ilike ?
                             order by p.published_at desc, p.id limit 48 offset ?""")
@@ -85,7 +86,8 @@ class PublicController {
         }
         Boolean useCutout = tx.run(shop.id(), () -> db.sql("""
                         select i.use_cutout from product_image i join product p on p.id = i.product_id
-                        where i.id = ? and p.status = 'PUBLISHED'""").param(imageId).query(Boolean.class).optional().orElse(null));
+                        left join supplier s on s.id = i.supplier_id
+                        where i.id = ? and p.status = 'PUBLISHED' and (s.id is null or s.image_permission)""").param(imageId).query(Boolean.class).optional().orElse(null));
         if (useCutout == null) {
             throw ApiException.notFound("Not found.");
         }

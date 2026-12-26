@@ -16,6 +16,8 @@ export function ProductDetail() {
   const [product, setProduct] = useState<Detail>()
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   const [message, setMessage] = useState<{ text: string; bad?: boolean }>()
+  const [stores, setStores] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => { api('GET', '/api/v1/stores').then(setStores).catch(() => {}) }, [])
 
   const load = useCallback(() => api<Detail>('GET', `/api/v1/products/${id}`).then(setProduct)
     .catch((e) => setMessage({ text: e.message, bad: true })), [id])
@@ -134,6 +136,26 @@ export function ProductDetail() {
           </fieldset>
         </form>
       </div>
+      {can('REVIEW') && (
+        <form className="panel" key={`placement-${p.version}-${stores.length}`} onSubmit={(e) => {
+          e.preventDefault()
+          const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
+          run(() => api('PUT', `/api/v1/products/${p.id}/placement`, { group: f.group, label: f.label, storeId: f.storeId || null }), 'Saved.')
+        }}>
+          <h2>Variants and store</h2>
+          <div className="grid2">
+            <label>Variant group<input name="group" defaultValue={p.variant_group ?? ''} maxLength={80} /></label>
+            <label>This variant<input name="label" defaultValue={p.variant_label ?? ''} maxLength={80} placeholder="Size or colour" /></label>
+            <label>Store
+              <select name="storeId" defaultValue={p.store_id ?? ''}>
+                <option value="">Not set</option>
+                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <button>Save</button>
+        </form>
+      )}
       <AiReview productId={p.id} imageCount={p.images.length} onChange={load} />
       <section className="panel">
         <h2>History</h2>

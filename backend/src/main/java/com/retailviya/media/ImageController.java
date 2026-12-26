@@ -1,10 +1,7 @@
 package com.retailviya.media;
 
 import java.io.IOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,7 +24,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.retailviya.ai.AiQueue;
 import com.retailviya.platform.ApiException;
 import com.retailviya.platform.Audit;
 import com.retailviya.platform.CurrentUser;
@@ -37,16 +33,14 @@ import com.retailviya.platform.TenantTx;
 @RestController
 @RequestMapping("/api/v1")
 class ImageController {
-    private static final int MAX_PER_PRODUCT = 12;
-
     private final JdbcClient db;
     private final TenantTx tx;
     private final ImageStore store;
     private final Audit audit;
-    private final AiQueue ai;
+    private final ImageService images;
 
-    ImageController(JdbcClient db, TenantTx tx, ImageStore store, Audit audit, AiQueue ai) {
-        this.ai = ai;
+    ImageController(JdbcClient db, TenantTx tx, ImageStore store, Audit audit, ImageService images) {
+        this.images = images;
         this.db = db;
         this.tx = tx;
         this.store = store;
@@ -59,29 +53,9 @@ class ImageController {
                                @RequestParam("file") MultipartFile file) throws IOException {
         me.require(Permission.CAPTURE);
         byte[] bytes = file.getBytes();
-        String hash = sha256(bytes);
         return tx.run(me.tenantId(), () -> {
             requireEditable(me, productId);
-            var existing = db.sql("select id from product_image where product_id = ? and sha256 = ?")
-                    .params(productId, hash).query(UUID.class).optional();
-            if (existing.isPresent()) {
-                return Map.of("id", existing.get());
-            }
-            if (db.sql("select count(*) from product_image where product_id = ?").param(productId)
-                    .query(Long.class).single() >= MAX_PER_PRODUCT) {
-                throw ApiException.badRequest("A product can have at most " + MAX_PER_PRODUCT + " photographs.");
-            }
-            UUID id = UUID.randomUUID();
-            var stored = store.save(me.tenantId(), id, bytes);
-            db.sql("""
-                            insert into product_image(tenant_id, id, product_id, content_type, width, height, byte_size, sha256)
-                            values (?,?,?,?,?,?,?,?)""")
-                    .params(me.tenantId(), id, productId, stored.contentType(), stored.width(), stored.height(),
-                            (long) bytes.length, hash)
-                    .update();
-            ai.photoAdded(me.tenantId(), productId, id);
-            audit.record(me, "PHOTO_ADDED", productId, stored.width() + "x" + stored.height());
-            return Map.of("id", id);
+            return Map.of("id", images.add(me, productId, bytes, null));
         });
     }
 
@@ -129,13 +103,5 @@ class ImageController {
             throw ApiException.forbidden("Only a reviewer can change a submitted product.");
         }
         return status;
-    }
-
-    private static String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

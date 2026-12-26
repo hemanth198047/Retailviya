@@ -41,6 +41,9 @@ export type Product = {
   selling_price: number | null
   cost_price?: number | null
   location_code: string | null
+  store_id: string | null
+  variant_group: string | null
+  variant_label: string | null
   status: string
   status_reason: string | null
   stock_verified: boolean
