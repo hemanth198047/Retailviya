@@ -25,10 +25,11 @@ Statuses: Not started, In progress, Implemented, Tested, Verified, Blocked, Defe
 | RV-400 | Design, Brand, Social, Campaign | (55-58, 73-80, 109-111) | 5 | P2 | Partly done | Fixed layouts, not a free-form editor. No automatic posting. No generated marketing text |
 | RV-500 | Video | (59-63) | 6 | P2 | Partly done | Browser slideshow with recorded or uploaded audio. No synthetic voice; records in real time |
 | RV-600 | Storefront, Customer | (68-70, 89-93) | 7 | P2 | Partly done | Orders, enquiries, segments, points. Online payment blocked: no provider chosen. No storefront builder |
-| RV-700 | Social, Marketplace | Official integrations (74, 75, 85-88) | 8 | P2 | Not started | Needs approvals and credentials |
-| RV-800 | Advertising, Intelligence, Analytics | (81-84, 94-96, 101-105) | 9 | P3 | Not started | |
-| RV-900 | Automation, SaaS billing | (106-108, 115-121) | 10 | P3 | Not started | Only a product limit exists |
-| RV-950 | Advanced | (26, 39, 43) | 11 | P3 | Deferred | |
+| RV-700 | Social, Marketplace | Official integrations (74, 75, 85-88) | 8 | P2 | Partly done | Google and Meta product files, marketplace order import: server test and browser run. Files not yet accepted by either platform. All live connections blocked on approvals and credentials |
+| RV-800 | Advertising, Intelligence, Analytics | (81-84, 94-96, 101-105) | 9 | P3 | Partly done | Sales and stock insights, simple forecast (not tested with real history), rule-based advice, ad plans with approval. No ad platform, no AI advisor |
+| RV-900 | Automation, SaaS | (106-108, 115-121) | 10 | P3 | Partly done | Task rules, plan limits, usage, suspension, help, shop languages (translations unchecked). Billing blocked: no prices or provider. No web admin |
+| RV-950 | Advanced | (26, 39, 43) | 11 | P3 | Partly done | Voice entry (not tried with a microphone), multi-item cropping by hand, video frames, similar-photo search, finish-first list, supplier upload link. No automatic object detection; no better forecasting |
+| RV-960 | Platform | Production hardening (159) | 12 | P0 | Partly done | PRODUCTION_READINESS.md. Pilot and independent security review not done |
 
-**Next recommended task:** a trial in the shop with real products, supplier files and a phone. Before turning the online
-shop on for the public: HTTPS on a real domain, a privacy notice, and a choice about payments.
+**Next recommended task:** the pilot in PRODUCTION_READINESS.md: real products, supplier files and a phone. Before the
+public shop is on: HTTPS on a real domain, a written privacy notice, and a choice about payments.

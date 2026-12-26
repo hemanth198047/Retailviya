@@ -27,3 +27,12 @@ Name and description suggestions: tested with a stand-in model only. Image enhan
 | 5 Design | Brand kit, poster templates, festival themes, calendar, starter captions | Free-form editor, image templates for listings, automatic posting |
 | 6 Video | Storyboard, captions, voice recording or audio file, export, four sizes | Synthetic voice, server rendering |
 | 7 Shop | Product pages, cart, orders with pay on pickup or delivery, enquiries, segments, points | Online payment, storefront builder, customer accounts |
+
+## Phases 8 to 12 (2026-12-26)
+| Phase | Working, with server tests and a browser run | Not built or blocked |
+|---|---|---|
+| 8 Channels | Product files, validation, order import | Live connections (blocked) |
+| 9 Intelligence | Insights, rule advice, ad plans | Ad platforms, AI advisor |
+| 10 Automation and SaaS | Task rules, limits, help, languages | Billing (blocked), web admin |
+| 11 Productivity | Photo tools, supplier link; voice has a parser test only | Automatic object detection |
+| 12 Hardening | Privacy tools, isolation, speed, backup, accessibility checks | Pilot, independent review, monitoring |

@@ -27,3 +27,11 @@ Suppliers and stock: `/api/v1/suppliers`, `/imports/preview`, `/imports`, `/impo
 Sharing and design: `/collections`, `/customers`, `/customers/{id}/consent|points`, `/brand`, `/designs`, `/calendar`.
 Orders: `/storefront`, `/orders`, `/orders/{id}`, `/enquiries/{id}/done`.
 Public: `GET /api/public/catalogue/{slug}` (`collection`, `sku`), `POST .../orders`, `POST .../enquiries`.
+
+## Phases 8 to 12
+Channels: `GET /channels`, `GET /channels/{GOOGLE|META}/feed.csv`, `POST /channels/orders`.
+Insights and ads: `GET /insights?days=`, `GET|POST /ads`, `POST /ads/{id}` (APPROVE needs the owner).
+Automation and plan: `GET /automations`, `PUT /automations/{kind}`, `POST /automations/run`, `GET /plan`.
+Photos and suppliers: `POST /images/search`, `POST|DELETE /suppliers/{id}/link`, `GET|DELETE /supplier-uploads[/{id}]`.
+Privacy: `GET|PUT /privacy`, `GET /customers/{id}/export`, `POST /customers/{id}/erase`.
+Public: `GET|POST /api/public/supplier/{slug}/{token}`, `GET /api/public/catalogue/{slug}/privacy`.

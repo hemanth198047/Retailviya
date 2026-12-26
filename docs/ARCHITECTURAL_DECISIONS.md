@@ -30,3 +30,10 @@ Made without owner guidance: 3, 6, 7, 8, 11; role permissions (in `Role.java`); 
 - Supplier photographs need a recorded permission before they are public or used in posters and video.
 - Posters and video are drawn and encoded in the browser: no render server, no paid service, photographs are not recoloured.
 - The online shop is off by default. Stock changes when staff confirm an order, through `StockLedger` (`SALE`, `RETURN`).
+
+## Phases 8 to 12
+- Channels get downloadable files; no adapter pretends to be connected. A live connection is added only with approval.
+- Advice and forecasts are fixed rules that show their reason. Nothing spends money or contacts anyone.
+- Plan limits are database triggers, so every way of adding a record obeys them. Only the operator script changes them.
+- Supplier files wait in an inbox and go through the normal import after a person has looked.
+- Public-shop translations are off until `APP_PUBLIC_LANGUAGES` turns them on.
