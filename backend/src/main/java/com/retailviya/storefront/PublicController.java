@@ -50,24 +50,38 @@ class PublicController {
         return Map.of("productName", props.productName(), "allowRegistration", props.allowRegistration());
     }
 
+    /** The whole catalogue, one saved collection of it, or one product by SKU. */
     @GetMapping("/catalogue/{slug}")
     Map<String, Object> catalogue(@PathVariable String slug, @RequestParam(defaultValue = "") String q,
-                                  @RequestParam(defaultValue = "0") int page) {
+                                  @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) UUID collection,
+                                  @RequestParam(defaultValue = "") String sku) {
         Shop shop = shop(slug);
         String like = "%" + q.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return tx.run(shop.id(), () -> {
-            long total = db.sql("select count(*) from product where status = 'PUBLISHED' and title ilike ?")
-                    .param(like).query(Long.class).single();
+            var out = new LinkedHashMap<String, Object>();
+            var where = new StringBuilder(" from product p left join category c on c.id = p.category_id where p.status = 'PUBLISHED' and p.title ilike ?");
+            var params = new java.util.ArrayList<Object>(List.of(like));
+            if (collection != null) {
+                var found = db.sql("select name, template from collection where id = ?").param(collection).query().listOfRows()
+                        .stream().findFirst().orElseThrow(() -> ApiException.notFound("Catalogue not found."));
+                out.put("collection", found);
+                where.append(" and p.id = any((select product_ids from collection where id = ?)::uuid[])");
+                params.add(collection);
+            }
+            if (!sku.isBlank()) {
+                where.append(" and (p.sku = ? or p.variant_group = (select v.variant_group from product v where v.sku = ? and v.status = 'PUBLISHED'))");
+                params.add(sku);
+                params.add(sku);
+            }
+            long total = db.sql("select count(*)" + where).params(params).query(Long.class).single();
+            params.add(Math.max(page, 0) * 48L);
             List<Map<String, Object>> items = db.sql("""
                             select p.id, p.sku, p.title, p.description, p.selling_price, p.mrp, c.name as category,
-                                   p.stock_qty > 0 as available,
+                                   p.variant_group, p.variant_label, p.stock_qty > 0 as available,
                                    (select i.id from product_image i left join supplier s on s.id = i.supplier_id
                                      where i.product_id = p.id and (s.id is null or s.image_permission) order by i.created_at limit 1) as image_id
-                            from product p left join category c on c.id = p.category_id
-                            where p.status = 'PUBLISHED' and p.title ilike ?
-                            order by p.published_at desc, p.id limit 48 offset ?""")
-                    .params(like, Math.max(page, 0) * 48L).query().listOfRows();
-            var out = new LinkedHashMap<String, Object>();
+                            """ + where + " order by p.published_at desc, p.id limit 48 offset ?")
+                    .params(params).query().listOfRows();
             out.put("name", shop.name());
             out.put("currency", shop.currency());
             out.put("whatsapp", shop.whatsapp());

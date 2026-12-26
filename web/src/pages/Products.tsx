@@ -90,6 +90,19 @@ export function Products() {
             const group = prompt('Variant group name, for example “Cotton kurta”')
             if (group?.trim()) bulk({ variantGroup: group })
           }}>Group as variants</button>}
+          {can('PUBLISH') && (
+            <select aria-label="Make catalogue" value="" onChange={(e) => {
+              const template = e.target.value
+              const name = prompt('Catalogue name, for example “Diwali gifts”')
+              if (name?.trim()) api('POST', '/api/v1/collections', { name, template, productIds: [...selected] })
+                .then(() => setMessage('Catalogue made. It is under Share.'), (x) => setMessage(x.message))
+            }}>
+              <option value="">Make catalogue…</option>
+              <option value="GRID">Picture grid</option>
+              <option value="LIST">Picture list</option>
+              <option value="PRICELIST">Price list</option>
+            </select>
+          )}
           <Link className="button secondary" to={`/labels?ids=${[...selected].join(',')}`}>Print labels</Link>
         </div>
       )}

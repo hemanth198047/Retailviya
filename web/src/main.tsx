@@ -10,6 +10,7 @@ import { Labels } from './pages/Labels'
 import { Login } from './pages/Login'
 import { ProductDetail } from './pages/ProductDetail'
 import { Products } from './pages/Products'
+import { Share } from './pages/Share'
 import { Settings } from './pages/Settings'
 import { Tasks } from './pages/Tasks'
 import { SessionContext } from './session'
@@ -63,6 +64,7 @@ function Workspace() {
           <NavLink to="/capture">Capture</NavLink>
           <NavLink to="/products">Products</NavLink>
           <NavLink to="/import">Import</NavLink>
+          <NavLink to="/share">Share</NavLink>
           <NavLink to="/tasks">Tasks</NavLink>
           <NavLink to="/settings">Settings</NavLink>
         </nav>
@@ -75,6 +77,7 @@ function Workspace() {
           <Route path="/products" element={<Products />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/import" element={<Import />} />
+          <Route path="/share" element={<Share />} />
           <Route path="/labels" element={<Labels />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/settings" element={<Settings />} />
@@ -90,6 +93,8 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/c/:slug" element={<Catalogue />} />
+        <Route path="/c/:slug/k/:collection" element={<Catalogue />} />
+        <Route path="/c/:slug/p/:sku" element={<Catalogue />} />
         <Route path="*" element={<Workspace />} />
       </Routes>
     </BrowserRouter>

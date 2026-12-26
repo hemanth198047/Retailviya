@@ -78,3 +78,9 @@ td .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; di
 .compare > div { flex: 1 1 14rem; min-width: 0; }
 .compare pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 code.token { display: block; overflow-wrap: anywhere; user-select: all; margin-block: .5rem; }
+
+.rows article { display: flex; gap: 16px; break-inside: avoid; }
+.rows img { width: 160px; height: 160px; object-fit: contain; flex: none; }
+.cards article { break-inside: avoid; }
+.linkbox { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.qr { width: 200px; height: 200px; }

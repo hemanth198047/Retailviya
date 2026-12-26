@@ -445,4 +445,47 @@ class FoundationTest {
         String store = other.post("/api/v1/stores", "{\"name\":\"Theirs\"}").body().get("id").asString();
         assertThat(owner.put("/api/v1/products/" + id + "/placement", "{\"storeId\":\"" + store + "\"}").status()).isEqualTo(400);
     }
+
+    private String published(Client owner, String title, int price, int quantity) throws IOException {
+        String id = owner.post("/api/v1/products", capture(UUID.randomUUID(), "",
+                ",\"title\":\"%s\",\"sellingPrice\":%d,\"quantity\":%d".formatted(title, price, quantity)))
+                .body().get("id").asString();
+        owner.upload("/api/v1/products/" + id + "/images", jpeg(60, 60));
+        for (String action : new String[]{"SUBMIT", "APPROVE", "PUBLISH"}) {
+            owner.post("/api/v1/workflow", workflow(action, id, ""));
+        }
+        return id;
+    }
+
+    private String openShop(Client owner, String name, String extra) {
+        owner.put("/api/v1/business", "{\"name\":\"%s\",\"currency\":\"INR\",\"timeZone\":\"Asia/Kolkata\",\"catalogueOn\":true%s}"
+                .formatted(name, extra));
+        return owner.get("/api/v1/auth/me").body().get("business").get("slug").asString();
+    }
+
+    @Test
+    void cataloguesShowOnlyChosenPublishedProductsAndConsentIsRecorded() throws IOException {
+        Client owner = owner("Share Store");
+        String one = published(owner, "One", 10, 1);
+        published(owner, "Two", 20, 1);
+        String slug = openShop(owner, "Share Store", "");
+        String body = "{\"name\":\"Picks\",\"template\":\"GRID\",\"productIds\":[\"" + one + "\"]}";
+        String collection = owner.post("/api/v1/collections", body).body().get("id").asString();
+        JsonNode shown = new Client().get("/api/public/catalogue/" + slug + "?collection=" + collection).body();
+        assertThat(shown.get("total").asInt()).isEqualTo(1);
+        assertThat(new Client().get("/api/public/catalogue/" + slug + "?sku=SKU-000002").body().get("items").get(0).get("title")
+                .asString()).isEqualTo("Two");
+
+        String customer = owner.post("/api/v1/customers", "{\"name\":\"Asha\",\"phone\":\"98000 00000\"}").body().get("id").asString();
+        assertThat(owner.get("/api/v1/customers").body().get(0).get("marketing_consent").asBoolean()).isFalse();
+        assertThat(owner.post("/api/v1/customers/" + customer + "/consent", "{\"granted\":true,\"source\":\"In shop\"}").status())
+                .isEqualTo(204);
+        assertThat(member(owner, "OPERATOR").get("/api/v1/customers").status()).isEqualTo(403);
+
+        Client other = owner("Other Share Store");
+        assertThat(other.post("/api/v1/collections", body).status()).isEqualTo(400);
+        assertThat(other.get("/api/v1/customers").body().size()).isZero();
+        assertThat(other.post("/api/v1/customers/" + customer + "/consent", "{\"granted\":false,\"source\":\"x\"}").status())
+                .isEqualTo(404);
+    }
 }
