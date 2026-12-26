@@ -5,6 +5,8 @@ import { api, ApiError, type Me } from './api'
 import { Capture } from './pages/Capture'
 import { Catalogue } from './pages/Catalogue'
 import { Dashboard } from './pages/Dashboard'
+import { Design } from './pages/Design'
+import { Video } from './pages/Video'
 import { Import } from './pages/Import'
 import { Labels } from './pages/Labels'
 import { Login } from './pages/Login'
@@ -65,6 +67,8 @@ function Workspace() {
           <NavLink to="/products">Products</NavLink>
           <NavLink to="/import">Import</NavLink>
           <NavLink to="/share">Share</NavLink>
+          <NavLink to="/design">Design</NavLink>
+          <NavLink to="/video">Video</NavLink>
           <NavLink to="/tasks">Tasks</NavLink>
           <NavLink to="/settings">Settings</NavLink>
         </nav>
@@ -78,6 +82,8 @@ function Workspace() {
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/import" element={<Import />} />
           <Route path="/share" element={<Share />} />
+          <Route path="/design" element={<Design />} />
+          <Route path="/video" element={<Video />} />
           <Route path="/labels" element={<Labels />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/settings" element={<Settings />} />

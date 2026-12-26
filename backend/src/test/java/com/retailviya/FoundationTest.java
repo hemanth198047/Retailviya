@@ -488,4 +488,25 @@ class FoundationTest {
         assertThat(other.post("/api/v1/customers/" + customer + "/consent", "{\"granted\":false,\"source\":\"x\"}").status())
                 .isEqualTo(404);
     }
+
+    @Test
+    void brandDesignsAndCalendarStayInsideTheBusiness() {
+        Client owner = owner("Design Store");
+        assertThat(owner.put("/api/v1/brand", "{\"primaryColor\":\"red\",\"accentColor\":\"#000000\",\"tagline\":\"\"}").status())
+                .isEqualTo(400);
+        assertThat(owner.put("/api/v1/brand", "{\"primaryColor\":\"#112233\",\"accentColor\":\"#000000\",\"tagline\":\"Hi\",\"logo\":\"javascript:x\"}")
+                .status()).isEqualTo(400);
+        assertThat(owner.put("/api/v1/brand", "{\"primaryColor\":\"#112233\",\"accentColor\":\"#000000\",\"tagline\":\"Hi\"}")
+                .status()).isEqualTo(200);
+        String design = owner.post("/api/v1/designs", "{\"kind\":\"POSTER\",\"name\":\"A\",\"data\":\"{}\"}").body().get("id").asString();
+        String entry = owner.post("/api/v1/calendar", "{\"onDate\":\"2027-01-05\",\"channel\":\"Instagram\",\"caption\":\"Sale\"}")
+                .body().get("id").asString();
+        assertThat(owner.get("/api/v1/calendar").body().get(0).get("on_date").asString()).isEqualTo("2027-01-05");
+
+        Client other = owner("Other Design Store");
+        assertThat(other.get("/api/v1/brand").body().get("tagline").asString()).isEmpty();
+        assertThat(other.get("/api/v1/designs?kind=POSTER").body().size()).isZero();
+        assertThat(other.send("DELETE", "/api/v1/designs/" + design, null, null, true, null).status()).isEqualTo(404);
+        assertThat(other.put("/api/v1/calendar/" + entry, "{\"done\":true}").status()).isEqualTo(404);
+    }
 }
