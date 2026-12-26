@@ -4,7 +4,7 @@ import { useNotice } from '../notice'
 import { useSession } from '../session'
 import { waLink } from './Catalogue'
 
-type Order = { id: string; number: number; status: string; fulfilment: string; address: string; total: number; paid: boolean; created_at: string; name: string; phone: string; items: string }
+type Order = { id: string; number: number; status: string; fulfilment: string; address: string; total: number; paid: boolean; created_at: string; name: string; phone: string; items: string; channel: string }
 type Enquiry = { id: string; message: string; done: boolean; at: string; name: string; phone: string; title: string | null }
 type Settings = { store_on: boolean; delivery_on: boolean; delivery_fee: number; loyalty_rate: number; catalogue_on: boolean }
 
@@ -49,7 +49,7 @@ export function Orders() {
           {data?.orders.map((o) => (
             <li key={o.id}>
               <span>
-                <strong>#{o.number}</strong> <span className="tag">{o.status.toLowerCase()}</span> {o.paid && <span className="tag">paid</span>} {money(o.total, currency)}<br />
+                <strong>#{o.number}</strong> <span className="tag">{o.status.toLowerCase()}</span> {o.channel !== 'SHOP' && <span className="tag">{o.channel}</span>} {o.paid && <span className="tag">paid</span>} {money(o.total, currency)}<br />
                 {o.items}<br />
                 <span className="muted">{o.name}, {o.phone} · {o.fulfilment === 'DELIVERY' ? `deliver to ${o.address}` : 'pickup'} · {new Date(o.created_at).toLocaleString()}</span>
               </span>
@@ -58,7 +58,7 @@ export function Orders() {
                 {o.status === 'CONFIRMED' && <button onClick={() => act(o.id, 'FULFIL')}>Handed over</button>}
                 {o.status !== 'CANCELLED' && <button className="secondary" onClick={() => act(o.id, o.paid ? 'UNPAID' : 'PAID')}>{o.paid ? 'Not paid' : 'Mark paid'}</button>}
                 {(o.status === 'NEW' || o.status === 'CONFIRMED') && <button className="link" onClick={() => { if (confirm(`Cancel order #${o.number}?`)) act(o.id, 'CANCEL') }}>Cancel</button>}
-                <a className="button secondary" href={waLink(o.phone, `About your order #${o.number} at ${me.business.name}: `)} target="_blank" rel="noreferrer">WhatsApp</a>
+                {o.phone && <a className="button secondary" href={waLink(o.phone, `About your order #${o.number} at ${me.business.name}: `)} target="_blank" rel="noreferrer">WhatsApp</a>}
               </span>
             </li>
           ))}

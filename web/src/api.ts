@@ -44,6 +44,7 @@ export type Product = {
   store_id: string | null
   variant_group: string | null
   variant_label: string | null
+  brand: string | null
   status: string
   status_reason: string | null
   stock_verified: boolean

@@ -70,7 +70,7 @@ class ImportController {
     record Bulk(@NotEmpty @Size(max = 200) List<UUID> ids, UUID storeId, UUID categoryId, @Size(max = 80) String variantGroup) {
     }
 
-    record Variant(@Size(max = 80) String group, @Size(max = 80) String label, UUID storeId) {
+    record Variant(@Size(max = 80) String group, @Size(max = 80) String label, UUID storeId, @Size(max = 70) String brand) {
     }
 
     record CountLine(@NotBlank String sku, @NotNull Integer quantity) {
@@ -317,8 +317,8 @@ class ImportController {
     void placement(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID id, @Valid @RequestBody Variant v) {
         me.require(Permission.REVIEW);
         tx.run(me.tenantId(), () -> {
-            if (db.sql("update product set variant_group = ?, variant_label = ?, store_id = cast(? as uuid), version = version + 1, updated_at = now() where id = ?")
-                    .params(Arrays.asList(blank(v.group()), blank(v.label()), string(v.storeId()), id)).update() == 0) {
+            if (db.sql("update product set variant_group = ?, variant_label = ?, store_id = cast(? as uuid), brand = ?, version = version + 1, updated_at = now() where id = ?")
+                    .params(Arrays.asList(blank(v.group()), blank(v.label()), string(v.storeId()), blank(v.brand()), id)).update() == 0) {
                 throw ApiException.notFound("Product not found.");
             }
             audit.record(me, "PLACEMENT_EDITED", id, null);

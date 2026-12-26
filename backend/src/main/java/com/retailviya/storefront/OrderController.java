@@ -85,9 +85,10 @@ class OrderController {
         me.require(Permission.MANAGE_TASKS);
         return tx.run(me.tenantId(), () -> Map.of(
                 "orders", db.sql("""
-                        select o.id, o.number, o.status, o.fulfilment, o.address, o.total, o.paid, o.created_at, c.name, c.phone,
+                        select o.id, o.number, o.status, o.fulfilment, o.address, o.total, o.paid, o.created_at, o.channel,
+                               coalesce(c.name, o.external_ref) as name, coalesce(c.phone, '') as phone,
                                (select string_agg(l.quantity || ' x ' || l.title, ', ') from order_line l where l.order_id = o.id) as items
-                        from shop_order o join customer c on c.id = o.customer_id
+                        from shop_order o left join customer c on c.id = o.customer_id
                         order by case o.status when 'NEW' then 0 when 'CONFIRMED' then 1 else 2 end, o.created_at desc limit 200""")
                         .query().listOfRows(),
                 "enquiries", db.sql("""
@@ -124,7 +125,7 @@ class OrderController {
                         .query(BigDecimal.class).single();
                 int points = ((BigDecimal) o.get("total")).subtract((BigDecimal) o.get("delivery_fee")).multiply(rate)
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN).intValueExact();
-                if (points > 0) {
+                if (points > 0 && o.get("customer_id") != null) {
                     db.sql("insert into loyalty_entry(tenant_id, customer_id, points, reason, order_id, user_id) values (?,?,?,?,?,?)")
                             .params(me.tenantId(), o.get("customer_id"), points, "Order " + o.get("number"), id, me.id()).update();
                 }

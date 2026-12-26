@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard'
 import { Design } from './pages/Design'
 import { Video } from './pages/Video'
 import { Orders } from './pages/Orders'
+import { Channels } from './pages/Channels'
 import { Import } from './pages/Import'
 import { Labels } from './pages/Labels'
 import { Login } from './pages/Login'
@@ -71,6 +72,7 @@ function Workspace() {
           <NavLink to="/design">Design</NavLink>
           <NavLink to="/video">Video</NavLink>
           <NavLink to="/orders">Orders</NavLink>
+          <NavLink to="/channels">Channels</NavLink>
           <NavLink to="/tasks">Tasks</NavLink>
           <NavLink to="/settings">Settings</NavLink>
         </nav>
@@ -87,6 +89,7 @@ function Workspace() {
           <Route path="/design" element={<Design />} />
           <Route path="/video" element={<Video />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/channels" element={<Channels />} />
           <Route path="/labels" element={<Labels />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/settings" element={<Settings />} />

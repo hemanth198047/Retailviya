@@ -16,7 +16,7 @@ import com.retailviya.platform.ApiException;
 public class ProductRepository {
     private static final String SELECT = """
             select p.id, p.sku, p.barcode, p.title, p.description, p.category_id, c.name as category,
-                   p.mrp, p.selling_price, p.cost_price, p.location_code, p.store_id, p.variant_group, p.variant_label, p.supplier_id, p.status, p.status_reason,
+                   p.mrp, p.selling_price, p.cost_price, p.location_code, p.store_id, p.variant_group, p.variant_label, p.supplier_id, p.brand, p.status, p.status_reason,
                    p.stock_verified, p.stock_qty, p.version, p.created_by, p.updated_at,
                    (select i.id from product_image i where i.product_id = p.id order by i.created_at limit 1) as image_id,
                    (select count(*) from product_image i where i.product_id = p.id) as image_count,

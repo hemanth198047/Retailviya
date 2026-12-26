@@ -574,4 +574,30 @@ class FoundationTest {
                 "{\"name\":\"Ravi\",\"phone\":\"9800000001\",\"message\":\"Bigger size?\"}").status()).isEqualTo(201);
         assertThat(owner.get("/api/v1/orders").body().get("enquiries").size()).isEqualTo(1);
     }
+
+    @Test
+    void channelFeedListsOnlyCompleteProductsAndMarketplaceOrdersImportOnce() throws IOException {
+        Client owner = owner("Feed Store");
+        String id = published(owner, "=Lamp", 100, 5);
+        openShop(owner, "Feed Store", "");
+        JsonNode google = owner.get("/api/v1/channels").body().get("feeds").get(0);
+        assertThat(google.get("ready").asInt()).isZero();
+        assertThat(google.get("problems").get(0).get("problem").asString()).isEqualTo("No description");
+        int version = owner.get("/api/v1/products/" + id).body().get("version").asInt();
+        owner.put("/api/v1/products/" + id, "{\"version\":" + version + ",\"title\":\"=Lamp\",\"description\":\"A lamp\",\"sellingPrice\":100}");
+        Reply feed = owner.get("/api/v1/channels/GOOGLE/feed.csv");
+        assertThat(feed.status()).isEqualTo(200);
+        assertThat(feed.text()).contains("\"'=Lamp\"", "\"100.00 INR\"", "\"in_stock\"", "/p/SKU-000001");
+        assertThat(owner.get("/api/v1/channels").body().get("feeds").get(1).get("ready").asInt()).isZero();
+
+        String body = "{\"channel\":\"Amazon\",\"lines\":[{\"orderRef\":\"A-1\",\"sku\":\"SKU-000001\",\"quantity\":2,\"price\":110}]}";
+        assertThat(owner.post("/api/v1/channels/orders", body).body().get("imported").asInt()).isEqualTo(1);
+        assertThat(owner.post("/api/v1/channels/orders", body).body().get("imported").asInt()).isZero();
+        String order = owner.get("/api/v1/orders").body().get("orders").get(0).get("id").asString();
+        assertThat(owner.post("/api/v1/orders/" + order, "{\"action\":\"CONFIRM\"}").status()).isEqualTo(204);
+        assertThat(owner.get("/api/v1/products/" + id).body().get("stock_qty").asInt()).isEqualTo(3);
+        Client other = owner("Other Feed Store");
+        assertThat(other.post("/api/v1/channels/orders", body).body().get("imported").asInt()).isZero();
+        assertThat(member(owner, "OPERATOR").get("/api/v1/channels").status()).isEqualTo(403);
+    }
 }

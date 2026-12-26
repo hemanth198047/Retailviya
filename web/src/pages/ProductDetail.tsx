@@ -140,10 +140,11 @@ export function ProductDetail() {
         <form className="panel" key={`placement-${p.version}-${stores.length}`} onSubmit={(e) => {
           e.preventDefault()
           const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-          run(() => api('PUT', `/api/v1/products/${p.id}/placement`, { group: f.group, label: f.label, storeId: f.storeId || null }), 'Saved.')
+          run(() => api('PUT', `/api/v1/products/${p.id}/placement`, { group: f.group, label: f.label, storeId: f.storeId || null, brand: f.brand }), 'Saved.')
         }}>
-          <h2>Variants and store</h2>
+          <h2>Brand, variants and store</h2>
           <div className="grid2">
+            <label>Brand<input name="brand" defaultValue={p.brand ?? ''} maxLength={70} /></label>
             <label>Variant group<input name="group" defaultValue={p.variant_group ?? ''} maxLength={80} /></label>
             <label>This variant<input name="label" defaultValue={p.variant_label ?? ''} maxLength={80} placeholder="Size or colour" /></label>
             <label>Store
