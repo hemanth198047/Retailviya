@@ -10,6 +10,7 @@ import java.util.Locale;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -120,16 +121,37 @@ final class Sheets {
             if (doc.getNumberOfPages() > 100) {
                 throw ApiException.badRequest("The PDF has more than 100 pages.");
             }
-            var stripper = new PDFTextStripper();
+            var stripper = new ColumnStripper();
             stripper.setSortByPosition(true);
             stripper.setWordSeparator(" ");
             List<List<String>> rows = new ArrayList<>();
             for (String line : stripper.getText(doc).split("\\R")) {
                 if (!line.isBlank()) {
-                    rows.add(new ArrayList<>(List.of(line.strip().split("\\t|\\s{2,}|\\s*\\|\\s*"))));
+                    rows.add(new ArrayList<>(List.of(line.strip().split("\\s*\\t\\s*|\\s{2,}|\\s*\\|\\s*"))));
                 }
             }
             return rows;
+        }
+    }
+
+    /** Writes a tab where the text on one line leaves a gap much wider than a space: that is a column break. */
+    private static final class ColumnStripper extends PDFTextStripper {
+        private float end = Float.NaN;
+        private float line;
+
+        ColumnStripper() throws IOException {
+        }
+
+        @Override
+        protected void writeString(String text, List<TextPosition> positions) throws IOException {
+            TextPosition first = positions.getFirst();
+            TextPosition last = positions.getLast();
+            if (Math.abs(first.getYDirAdj() - line) < 2 && first.getXDirAdj() - end > Math.max(first.getWidthOfSpace() * 2.5f, 8)) {
+                writeString("\t");
+            }
+            super.writeString(text, positions);
+            end = last.getXDirAdj() + last.getWidthDirAdj();
+            line = first.getYDirAdj();
         }
     }
 }

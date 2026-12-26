@@ -24,3 +24,9 @@ Made without owner guidance: 3, 6, 7, 8, 11; role permissions (in `Role.java`); 
 - AI output is stored as suggestions. Only a person with review rights can apply one.
 - Background removal is a separate copy, shown publicly only when a reviewer chooses it.
 - Default vision model `qwen3-vl:8b` through Ollama (chosen for licence and 12 GB card; untested here).
+
+## Phases 3 to 7
+- A supplier's quantity is never stock. Imports create drafts.
+- Supplier photographs need a recorded permission before they are public or used in posters and video.
+- Posters and video are drawn and encoded in the browser: no render server, no paid service, photographs are not recoloured.
+- The online shop is off by default. Stock changes when staff confirm an order, through `StockLedger` (`SALE`, `RETURN`).

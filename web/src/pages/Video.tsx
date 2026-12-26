@@ -161,7 +161,15 @@ export function Video() {
           <ul className="list">
             {saved.map((d) => (
               <li key={d.id}>
-                <button className="link" onClick={() => set(JSON.parse(d.data))}>{d.name}</button>
+                <button className="link" onClick={() => run(async () => {
+                  const stored: Board = JSON.parse(d.data)
+                  const scenes = await Promise.all(stored.scenes.map(async (s) => {
+                    const p = await api('GET', `/api/v1/products/${s.id}`)
+                    if (!p.marketing_image_id) throw new Error(`${s.title}: no photograph you may publish.`)
+                    return { ...s, image: `/api/v1/images/${p.marketing_image_id}/display` }
+                  }))
+                  set({ ...stored, scenes })
+                })}>{d.name}</button>
                 {can('PUBLISH') && <button className="link" onClick={() => { if (confirm(`Delete “${d.name}”?`)) run(async () => { await api('DELETE', `/api/v1/designs/${d.id}`); await loadSaved() }) }}>Delete</button>}
               </li>
             ))}

@@ -29,7 +29,7 @@ export function Design() {
     const source = product?.image ?? (poster.productId ? `/api/v1/products/${poster.productId}` : '')
     Promise.all([
       product ? loadImage(source) : poster.productId
-        ? api('GET', source).then((p) => p.image_id ? loadImage(`/api/v1/images/${p.image_id}/display`) : undefined) : undefined,
+        ? api('GET', source).then((p) => p.marketing_image_id ? loadImage(`/api/v1/images/${p.marketing_image_id}/display`) : undefined) : undefined,
       brand.logo ? loadImage(brand.logo) : undefined,
     ]).then(([image, logo]) => {
       const c = canvas.current

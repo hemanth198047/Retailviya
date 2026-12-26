@@ -20,3 +20,10 @@ People (session): `GET /api/v1/ai/status`, `POST /api/v1/ai/workers`, `DELETE /a
 `POST /api/v1/products/{id}/images/{imageId}/cutout`.
 Worker (bearer token): `POST /api/worker/v1/claim`, `GET /api/worker/v1/jobs/{id}/images/{imageId}`,
 `POST /api/worker/v1/jobs/{id}/heartbeat|result|fail`.
+
+## Phases 3 to 7
+Suppliers and stock: `/api/v1/suppliers`, `/imports/preview`, `/imports`, `/imports/images`, `/stores`, `/products/bulk`,
+`/products/{id}/placement`, `/inventory/reconcile`.
+Sharing and design: `/collections`, `/customers`, `/customers/{id}/consent|points`, `/brand`, `/designs`, `/calendar`.
+Orders: `/storefront`, `/orders`, `/orders/{id}`, `/enquiries/{id}/done`.
+Public: `GET /api/public/catalogue/{slug}` (`collection`, `sku`), `POST .../orders`, `POST .../enquiries`.

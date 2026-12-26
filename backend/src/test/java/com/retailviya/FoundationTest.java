@@ -402,6 +402,29 @@ class FoundationTest {
                 .asString()).isEqualTo("From Excel");
         assertThat(file(owner, "/api/v1/imports/preview", "a.pdf", new byte[]{1, 2}).status()).isEqualTo(400);
 
+        var pdf = new org.apache.pdfbox.pdmodel.PDDocument();
+        var page = new org.apache.pdfbox.pdmodel.PDPage();
+        pdf.addPage(page);
+        try (var text = new org.apache.pdfbox.pdmodel.PDPageContentStream(pdf, page)) {
+            var font = new org.apache.pdfbox.pdmodel.font.PDType1Font(org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA);
+            String[][] table = {{"Name", "Price"}, {"Brass lamp", "450"}};
+            for (int row = 0; row < table.length; row++) {
+                for (int col = 0; col < 2; col++) {
+                    text.beginText();
+                    text.setFont(font, 12);
+                    text.newLineAtOffset(72 + col * 220, 700 - row * 20);
+                    text.showText(table[row][col]);
+                    text.endText();
+                }
+            }
+        }
+        var pdfBytes = new ByteArrayOutputStream();
+        pdf.save(pdfBytes);
+        pdf.close();
+        Reply fromPdf = file(owner, "/api/v1/imports/preview", "a.pdf", pdfBytes.toByteArray());
+        assertThat(fromPdf.status()).isEqualTo(200);
+        assertThat(fromPdf.body().get("rows").get(0).get(0).asString()).isEqualTo("Brass lamp");
+
         String supplier = owner.post("/api/v1/suppliers", "{\"name\":\"Acme\"}").body().get("id").asString();
         String rows = "[{\"title\":\"Lamp\",\"sellingPrice\":\"Rs. 1,200\",\"supplierRef\":\"L1\"},"
                 + "{\"title\":\"Lamp two\",\"sellingPrice\":\"abc\"},{\"title\":\"Lamp\"}]";
@@ -434,6 +457,7 @@ class FoundationTest {
         owner.post("/api/v1/workflow", workflow("APPROVE", id, ""));
         assertThat(owner.post("/api/v1/workflow", workflow("PUBLISH", id, "")).body().get("failed").get(0).get("problem")
                 .asString()).contains("permission");
+        assertThat(owner.get("/api/v1/products/" + id).body().get("marketing_image_id").isNull()).isTrue();
         assertThat(owner.put("/api/v1/suppliers/" + supplier, "{\"imagePermission\":true,\"permissionNote\":\"Email 1 Dec\"}")
                 .status()).isEqualTo(200);
         assertThat(owner.post("/api/v1/workflow", workflow("PUBLISH", id, "")).body().get("done").size()).isEqualTo(1);

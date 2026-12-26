@@ -18,3 +18,12 @@ Features not listed are not built.
 ## Phase 2, local AI (2026-12-26)
 Working with tests: worker pairing, job queue, background copy, photo checks, MRP reading, review and accept.
 Name and description suggestions: tested with a stand-in model only. Image enhancement: not built.
+
+## Phases 3 to 7 (2026-12-26)
+| Phase | Working, with server tests and a browser run | Not built |
+|---|---|---|
+| 3 Supplier imports | CSV, Excel, text PDF, picture ZIP, mapping, permission, exact duplicates, variants, stores, bulk change, reconciliation | Fuzzy duplicates, purchase records |
+| 4 Catalogues | Product and catalogue links, QR, printable layouts, enquiry link, consent record | Official WhatsApp API and integration framework |
+| 5 Design | Brand kit, poster templates, festival themes, calendar, starter captions | Free-form editor, image templates for listings, automatic posting |
+| 6 Video | Storyboard, captions, voice recording or audio file, export, four sizes | Synthetic voice, server rendering |
+| 7 Shop | Product pages, cart, orders with pay on pickup or delivery, enquiries, segments, points | Online payment, storefront builder, customer accounts |

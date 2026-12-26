@@ -17,3 +17,16 @@
 - Not tried on an NVIDIA card or a Windows desktop.
 - No job priorities beyond photographs first. No automatic start after reboot.
 - The worker token is stored as plain text on the worker computer.
+
+## Phases 3 to 7
+- No online payment. A provider, a merchant account and credentials are needed.
+- Phone numbers on public orders and enquiries are not verified. Anyone can enter someone else's number. A web order
+  records offer consent only for a number not seen before, and labels it unverified.
+- The order rate limit is per address, in memory, on one server.
+- Customer data can be viewed and consent withdrawn, but there is no delete or export of one customer's data yet.
+- There is no privacy notice page. Add one before opening the shop to the public.
+- Orders do not reserve stock. It is deducted on confirmation, which fails if stock has run out.
+- PDF import guesses columns from their positions; scanned PDFs are not read.
+- Picture uploads are limited to 15 MB at a time.
+- Video records in real time and the format (MP4 or WebM) depends on the browser. Voice recording needs HTTPS and was not tried with a microphone.
+- Printing to PDF, QR scanning and WhatsApp links were not tried on real devices.

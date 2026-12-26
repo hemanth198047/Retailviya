@@ -18,8 +18,8 @@ export function useProducts(search: string) {
   const [products, setProducts] = useState<Picked[]>([])
   useEffect(() => {
     api<{ items: Product[] }>('GET', `/api/v1/products?size=100&q=${encodeURIComponent(search)}`)
-      .then((d) => setProducts(d.items.filter((p) => p.image_id).map((p) => ({
-        id: p.id, title: p.title || p.sku, image: `/api/v1/images/${p.image_id}/display`,
+      .then((d) => setProducts(d.items.filter((p) => p.marketing_image_id).map((p) => ({
+        id: p.id, title: p.title || p.sku, image: `/api/v1/images/${p.marketing_image_id}/display`,
         price: p.selling_price == null ? '' : money(p.selling_price, me.business.currency),
       }))))
       .catch(() => {})

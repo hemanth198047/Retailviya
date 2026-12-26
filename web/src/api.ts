@@ -51,6 +51,8 @@ export type Product = {
   version: number
   image_id: string | null
   image_count: number
+  /** First photograph the business may use in public material. */
+  marketing_image_id: string | null
 }
 
 export const money = (value: number | null | undefined, currency: string) =>

@@ -20,11 +20,11 @@ Status evidence is in the tracker.
 | 15 | OCR | RV-100 | V2, ai/, worker/ | Partly: text and MRP; real labels untested |
 | 16 | Product descriptions | RV-100 | V2, ai/, worker/ | Partly: proposals for approval; real model untested |
 | 17 | Category management | RV-010 | catalog/ProductController, V1 migration | In progress (flat list) |
-| 18 | Variants | RV-200 | - | Not started |
-| 19 | Duplicate detection | RV-200 | - | Not started (barcode only) |
-| 20 | Supplier management | RV-200 | - | Not started |
-| 21 | Supplier imports | RV-200 | - | Not started |
-| 22 | Image rights | RV-200 | - | Not started |
+| 18 | Variants | RV-200 | V3, imports/, Import.tsx | Partly: see tracker |
+| 19 | Duplicate detection | RV-200 | V3, imports/, Import.tsx | Partly: see tracker |
+| 20 | Supplier management | RV-200 | V3, imports/, Import.tsx | Partly: see tracker |
+| 21 | Supplier imports | RV-200 | V3, imports/, Import.tsx | Partly: see tracker |
+| 22 | Image rights | RV-200 | V3, imports/, Import.tsx | Partly: see tracker |
 | 23 | Multi-product photography and video | RV-950 | - | Deferred |
 | 24 | Inventory integration | RV-016 | StockLedger; FoundationTest | Tested |
 | 25 | Physical store mapping | RV-010 | catalog/ProductController, V1 migration | In progress (location text) |
@@ -50,7 +50,7 @@ Status evidence is in the tracker.
 | 45 | Implementation phases | tracker | - | In progress |
 | 46 | Three-day pilot | pilot | - | Not started |
 | 47 | Employee training | PHOTOGRAPHY_STATION_SOP.md | - | In progress |
-| 48 | Permanent new-stock workflow | RV-200 | - | Not started |
+| 48 | Permanent new-stock workflow | RV-200 | V3, imports/, Import.tsx | Partly: see tracker |
 | 49 | Future capabilities | - | - | Deferred |
 | 50 | Definition of done | spec 169 | - | applied |
 | 51 | Documentation | docs/ | - | In progress |

@@ -19,7 +19,9 @@ public class ProductRepository {
                    p.mrp, p.selling_price, p.cost_price, p.location_code, p.store_id, p.variant_group, p.variant_label, p.supplier_id, p.status, p.status_reason,
                    p.stock_verified, p.stock_qty, p.version, p.created_by, p.updated_at,
                    (select i.id from product_image i where i.product_id = p.id order by i.created_at limit 1) as image_id,
-                   (select count(*) from product_image i where i.product_id = p.id) as image_count
+                   (select count(*) from product_image i where i.product_id = p.id) as image_count,
+                   (select i.id from product_image i left join supplier s on s.id = i.supplier_id
+                     where i.product_id = p.id and (s.id is null or s.image_permission) order by i.created_at limit 1) as marketing_image_id
             from product p left join category c on c.id = p.category_id""";
 
     private final JdbcClient db;
