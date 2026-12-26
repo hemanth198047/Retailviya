@@ -600,4 +600,33 @@ class FoundationTest {
         assertThat(other.post("/api/v1/channels/orders", body).body().get("imported").asInt()).isZero();
         assertThat(member(owner, "OPERATOR").get("/api/v1/channels").status()).isEqualTo(403);
     }
+
+    @Test
+    void insightsCountConfirmedOrdersAndOnlyTheOwnerApprovesAdSpend() throws IOException {
+        Client owner = owner("Insight Store");
+        published(owner, "Bowl", 50, 4);
+        openShop(owner, "Insight Store", "");
+        owner.post("/api/v1/channels/orders",
+                "{\"channel\":\"Amazon\",\"lines\":[{\"orderRef\":\"I-1\",\"sku\":\"SKU-000001\",\"quantity\":4,\"price\":50}]}");
+        assertThat(owner.get("/api/v1/insights").body().get("totals").get("orders").asInt()).isZero();
+        String order = owner.get("/api/v1/orders").body().get("orders").get(0).get("id").asString();
+        owner.post("/api/v1/orders/" + order, "{\"action\":\"CONFIRM\"}");
+        JsonNode insights = owner.get("/api/v1/insights").body();
+        assertThat(insights.get("totals").get("revenue").asInt()).isEqualTo(200);
+        assertThat(insights.get("stock").get("out").size()).isEqualTo(1);
+        assertThat(insights.get("stock").get("runningOut").size()).isZero();
+
+        Client manager = member(owner, "MANAGER");
+        Reply plan = manager.post("/api/v1/ads", "{\"name\":\"Diwali\",\"platform\":\"Instagram\",\"copy\":\"Bowls\","
+                + "\"budget\":500,\"startsOn\":\"2027-01-01\",\"endsOn\":\"2027-01-07\"}");
+        assertThat(plan.status()).isEqualTo(201);
+        String id = plan.body().get("id").asString();
+        assertThat(manager.post("/api/v1/ads/" + id, "{\"action\":\"APPROVE\"}").status()).isEqualTo(403);
+        assertThat(manager.post("/api/v1/ads/" + id, "{\"action\":\"FINISH\",\"spent\":1}").status()).isEqualTo(409);
+        assertThat(owner.post("/api/v1/ads/" + id, "{\"action\":\"APPROVE\"}").status()).isEqualTo(204);
+        Client other = owner("Nosy Store");
+        assertThat(other.get("/api/v1/ads").body().size()).isZero();
+        assertThat(other.post("/api/v1/ads/" + id, "{\"action\":\"CANCEL\"}").status()).isEqualTo(409);
+        assertThat(other.get("/api/v1/insights").body().get("totals").get("orders").asInt()).isZero();
+    }
 }
