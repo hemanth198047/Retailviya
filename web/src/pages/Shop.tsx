@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, money, uuid } from '../api'
+import { useT } from '../i18n'
 import { useNotice } from '../notice'
 import type { Item } from './Catalogue'
 
@@ -22,6 +23,7 @@ export function useCart(slug: string) {
 
 export function Checkout({ slug, currency, store, cart }: { slug: string; currency: string; store: Store; cart: ReturnType<typeof useCart> }) {
   const { run, view } = useNotice()
+  const t = useT()
   const [delivery, setDelivery] = useState(false)
   const [request, setRequest] = useState(uuid)
   const [done, setDone] = useState<{ number: number; total: number }>()
@@ -42,11 +44,11 @@ export function Checkout({ slug, currency, store, cart }: { slug: string; curren
     })
   }
 
-  if (done && !cart.lines.length) return <p className="notice good" role="status">Order {done.number} sent: {money(done.total, currency)}. The shop will contact you. Pay when you {delivery ? 'receive it' : 'collect it'}.</p>
+  if (done && !cart.lines.length) return <p className="notice good" role="status">{t('Order sent. The shop will contact you.')} #{done.number} · {money(done.total, currency)}</p>
   if (!cart.lines.length) return null
   return (
     <section className="panel noprint" id="cart">
-      <h2>Your order</h2>
+      <h2>{t('Your order')}</h2>
       {view}
       <ul className="list">
         {cart.lines.map((l) => (
@@ -61,15 +63,15 @@ export function Checkout({ slug, currency, store, cart }: { slug: string; curren
         ))}
       </ul>
       <form onSubmit={place}>
-        {store.delivery_on && <label className="check"><input type="checkbox" checked={delivery} onChange={(e) => setDelivery(e.target.checked)} />Deliver to me ({money(store.delivery_fee, currency)})</label>}
+        {store.delivery_on && <label className="check"><input type="checkbox" checked={delivery} onChange={(e) => setDelivery(e.target.checked)} />{t('Deliver to me')} ({money(store.delivery_fee, currency)})</label>}
         <div className="grid2">
-          <label>Your name<input name="name" required maxLength={120} autoComplete="name" /></label>
-          <label>Phone<input name="phone" required inputMode="tel" autoComplete="tel" /></label>
+          <label>{t('Your name')}<input name="name" required maxLength={120} autoComplete="name" /></label>
+          <label>{t('Phone')}<input name="phone" required inputMode="tel" autoComplete="tel" /></label>
         </div>
-        {delivery && <label>Address<textarea name="address" required rows={3} maxLength={500} autoComplete="street-address" /></label>}
-        <label className="check"><input type="checkbox" name="consent" />Send me offers on WhatsApp (optional)</label>
-        <p><b>Total {money(total, currency)}</b>. No payment is taken online. Your name and phone go to the shop to handle this order.</p>
-        <button>Place order</button>
+        {delivery && <label>{t('Address')}<textarea name="address" required rows={3} maxLength={500} autoComplete="street-address" /></label>}
+        <label className="check"><input type="checkbox" name="consent" />{t('Send me offers on WhatsApp (optional)')}</label>
+        <p><b>{t('Total')} {money(total, currency)}</b>. {t('No payment is taken online. Your name and phone go to the shop to handle this order.')}</p>
+        <button>{t('Place order')}</button>
       </form>
     </section>
   )
@@ -77,20 +79,21 @@ export function Checkout({ slug, currency, store, cart }: { slug: string; curren
 
 export function EnquiryForm({ slug, productId }: { slug: string; productId: string }) {
   const { run, view } = useNotice()
+  const t = useT()
   return (
     <form className="panel noprint" onSubmit={(e) => {
       e.preventDefault()
       const form = e.currentTarget
-      run(async () => { await api('POST', `/api/public/catalogue/${slug}/enquiries`, { ...Object.fromEntries(new FormData(form)), productId }); form.reset() }, 'Sent. The shop will contact you.')
+      run(async () => { await api('POST', `/api/public/catalogue/${slug}/enquiries`, { ...Object.fromEntries(new FormData(form)), productId }); form.reset() }, t('Sent. The shop will contact you.'))
     }}>
-      <h2>Ask about this product</h2>
+      <h2>{t('Ask about this product')}</h2>
       {view}
       <div className="grid2">
-        <label>Your name<input name="name" required maxLength={120} /></label>
-        <label>Phone<input name="phone" required inputMode="tel" /></label>
+        <label>{t('Your name')}<input name="name" required maxLength={120} /></label>
+        <label>{t('Phone')}<input name="phone" required inputMode="tel" /></label>
       </div>
-      <label>Question<textarea name="message" required rows={3} maxLength={1000} /></label>
-      <button>Send question</button>
+      <label>{t('Question')}<textarea name="message" required rows={3} maxLength={1000} /></label>
+      <button>{t('Send question')}</button>
     </form>
   )
 }

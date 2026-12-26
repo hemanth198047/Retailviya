@@ -32,6 +32,7 @@ services:
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       APP_PRODUCT_NAME: ${APP_PRODUCT_NAME:-Retailviya}
       APP_SUPPORT_CONTACT: ${APP_SUPPORT_CONTACT:-}
+      APP_PUBLIC_LANGUAGES: ${APP_PUBLIC_LANGUAGES:-en}
     volumes:
       - storage:/data/storage
     healthcheck:

@@ -48,7 +48,8 @@ class PublicController {
     @GetMapping("/meta")
     Map<String, Object> meta() {
         return Map.of("productName", props.productName(), "allowRegistration", props.allowRegistration(),
-                "supportContact", java.util.Objects.toString(props.supportContact(), ""));
+                "supportContact", java.util.Objects.toString(props.supportContact(), ""),
+                "languages", props.publicLanguages());
     }
 
     /** The whole catalogue, one saved collection of it, or one product by SKU. */

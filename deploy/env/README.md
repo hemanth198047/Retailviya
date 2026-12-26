@@ -10,3 +10,4 @@ git-ignored. Keep a copy of `prod.env` somewhere safe: the database volume keeps
 | ALLOW_REGISTRATION | all | set to `false` once your business is registered on a public server |
 | APP_PRODUCT_NAME | all | the displayed product name |
 | APP_SUPPORT_CONTACT | all | who to contact for help, shown on the Help page |
+| APP_PUBLIC_LANGUAGES | all | languages on the public shop: `en`, or `en,hi,kn` once the translations are checked |

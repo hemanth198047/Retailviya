@@ -10,6 +10,7 @@ import { Video } from './pages/Video'
 import { Orders } from './pages/Orders'
 import { Channels } from './pages/Channels'
 import { Insights } from './pages/Insights'
+import { Languages } from './i18n'
 import { Help } from './pages/Help'
 import { Import } from './pages/Import'
 import { Labels } from './pages/Labels'
@@ -106,13 +107,19 @@ function Workspace() {
   )
 }
 
+function PublicPage() {
+  const [languages, setLanguages] = useState(['en'])
+  useEffect(() => { api('GET', '/api/public/meta').then((m) => setLanguages(m.languages)).catch(() => {}) }, [])
+  return <Languages offered={languages}><Catalogue /></Languages>
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/c/:slug" element={<Catalogue />} />
-        <Route path="/c/:slug/k/:collection" element={<Catalogue />} />
-        <Route path="/c/:slug/p/:sku" element={<Catalogue />} />
+        <Route path="/c/:slug" element={<PublicPage />} />
+        <Route path="/c/:slug/k/:collection" element={<PublicPage />} />
+        <Route path="/c/:slug/p/:sku" element={<PublicPage />} />
         <Route path="*" element={<Workspace />} />
       </Routes>
     </BrowserRouter>
