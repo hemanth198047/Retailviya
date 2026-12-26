@@ -5,7 +5,7 @@ import { useSession } from '../session'
 
 type Data = {
   catalogueOn: boolean
-  feeds: { key: string; label: string; ready: number; problems: { id: string; sku: string; problem: string }[] }[]
+  feeds: { key: string; label: string; ready: number; problemCount: number; problems: { id: string; sku: string; problem: string }[] }[]
   history: { channel: string; action: string; included: number; problems: number; at: string }[]
   blocked: { name: string; needs: string }[]
 }
@@ -43,12 +43,12 @@ export function Channels() {
       {data?.feeds.map((f) => (
         <section className="panel" key={f.key}>
           <h2>{f.label}</h2>
-          <p>{f.ready} published products are ready. {f.problems.length} need attention.</p>
+          <p>{f.ready} published products are ready. {f.problemCount} need attention.</p>
           {f.ready > 0 && data.catalogueOn && <p><a className="button secondary" href={`/api/v1/channels/${f.key}/feed.csv`} onClick={() => setTimeout(load, 1500)}>Download product file</a></p>}
           <p className="muted">Upload the file in the channel’s own product manager. Download it again when prices or stock change.</p>
           {f.problems.length > 0 && (
             <details><summary>What needs attention</summary>
-              <ul className="list">{f.problems.slice(0, 100).map((p) => <li key={p.id}><a href={`/products/${p.id}`}>{p.sku}</a><span>{p.problem}</span></li>)}</ul>
+              <ul className="list">{f.problems.map((p) => <li key={p.id}><a href={`/products/${p.id}`}>{p.sku}</a><span>{p.problem}</span></li>)}</ul>
             </details>
           )}
         </section>

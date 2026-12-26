@@ -71,7 +71,8 @@ class ChannelController {
                 out.put("key", channel.name());
                 out.put("label", channel.label);
                 out.put("ready", checked.ready().size());
-                out.put("problems", checked.problems());
+                out.put("problemCount", checked.problems().size());
+                out.put("problems", checked.problems().stream().limit(100).toList());
                 feeds.add(out);
             }
             var catalogueOn = db.sql("select catalogue_on from tenant where id = ?").param(me.tenantId())

@@ -21,6 +21,7 @@ export function Login({ meta, onDone }: { meta: { productName: string; allowRegi
   }
 
   return (
+    <main>
     <form className="panel narrow" onSubmit={submit}>
       <h1>{meta.productName}</h1>
       <p className="muted">{register ? 'Register your business' : 'Sign in to your store'}</p>
@@ -44,5 +45,6 @@ export function Login({ meta, onDone }: { meta: { productName: string; allowRegi
         </button>
       )}
     </form>
+    </main>
   )
 }

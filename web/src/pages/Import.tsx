@@ -108,7 +108,7 @@ export function Import() {
                 </label>
               ))}
             </div>
-            <div className="tablewrap"><table>
+            <div className="tablewrap" tabIndex={0}><table>
               <thead><tr>{sheet.headings.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
               <tbody>{sheet.rows.slice(0, 5).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
             </table></div>

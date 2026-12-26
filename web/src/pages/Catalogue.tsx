@@ -45,7 +45,7 @@ export function Catalogue() {
       </div>
       {items.length === 0 && <p className="muted">{t('No products to show yet.')}</p>}
       {template === 'PRICELIST' ? (
-        <div className="tablewrap"><table>
+        <div className="tablewrap" tabIndex={0}><table>
           <thead><tr><th>{t('Product')}</th><th>{t('Code')}</th><th>{t('Price')}</th></tr></thead>
           <tbody>{items.map((p) => <tr key={p.id}><td>{p.title} {p.variant_label}</td><td>{p.sku}</td><td>{money(p.selling_price, data.currency)}</td></tr>)}</tbody>
         </table></div>

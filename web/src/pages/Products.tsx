@@ -110,7 +110,7 @@ export function Products() {
       {data && items.length === 0 ? (
         <p className="panel">No products match. <Link to="/capture">Capture a product</Link>.</p>
       ) : (
-        <div className="tablewrap">
+        <div className="tablewrap" tabIndex={0}>
           <table>
             <thead>
               <tr>

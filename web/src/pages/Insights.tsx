@@ -29,7 +29,7 @@ export function Insights() {
     setPlans(await api<Plan[]>('GET', '/api/v1/ads'))
   }, [days])
   useEffect(() => { if (can('MANAGE_TASKS')) run(load) }, [load, run, can])
-  useEffect(() => { api<Product[]>('GET', '/api/v1/products?status=PUBLISHED').then(setProducts).catch(() => {}) }, [])
+  useEffect(() => { api<{ items: Product[] }>('GET', '/api/v1/products?status=PUBLISHED&size=100').then((r) => setProducts(r.items)).catch(() => {}) }, [])
 
   if (!can('MANAGE_TASKS')) return <p className="panel">Insights are for managers and the owner.</p>
 

@@ -42,7 +42,7 @@ export function Dashboard() {
         <p>Your public catalogue: <a href={`/c/${me.business.slug}`} target="_blank" rel="noreferrer">{location.origin}/c/{me.business.slug}</a></p>
       )}
       {data.team.length > 0 && (
-        <div className="tablewrap">
+        <div className="tablewrap" tabIndex={0}>
           <table>
             <thead><tr><th>Employee</th><th>Captured today</th><th>Captured in all</th><th>Approved</th><th>To correct</th></tr></thead>
             <tbody>
