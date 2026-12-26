@@ -34,6 +34,7 @@ app:
   cookie-secure: ${COOKIE_SECURE:false}
   allow-registration: ${ALLOW_REGISTRATION:true}
   session-hours: ${SESSION_HOURS:12}
+  support-contact: ${APP_SUPPORT_CONTACT:}
 logging:
   pattern:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{requestId:-}] %logger{36} - %msg%n"

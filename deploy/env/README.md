@@ -9,3 +9,4 @@ git-ignored. Keep a copy of `prod.env` somewhere safe: the database volume keeps
 | SITE_ADDRESS, HTTP_PORT, HTTPS_PORT | staging, prod | domain name or LAN address served over HTTPS |
 | ALLOW_REGISTRATION | all | set to `false` once your business is registered on a public server |
 | APP_PRODUCT_NAME | all | the displayed product name |
+| APP_SUPPORT_CONTACT | all | who to contact for help, shown on the Help page |

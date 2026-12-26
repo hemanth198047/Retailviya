@@ -47,7 +47,8 @@ class PublicController {
 
     @GetMapping("/meta")
     Map<String, Object> meta() {
-        return Map.of("productName", props.productName(), "allowRegistration", props.allowRegistration());
+        return Map.of("productName", props.productName(), "allowRegistration", props.allowRegistration(),
+                "supportContact", java.util.Objects.toString(props.supportContact(), ""));
     }
 
     /** The whole catalogue, one saved collection of it, or one product by SKU. */
@@ -116,7 +117,7 @@ class PublicController {
     }
 
     private Shop shop(String slug) {
-        return db.sql("select id, name, currency, whatsapp from tenant where slug = ? and catalogue_on")
+        return db.sql("select id, name, currency, whatsapp from tenant where slug = ? and catalogue_on and not suspended")
                 .param(slug)
                 .query((rs, n) -> new Shop(rs.getObject("id", UUID.class), rs.getString("name"),
                         rs.getString("currency"), rs.getString("whatsapp")))

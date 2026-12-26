@@ -31,6 +31,7 @@ services:
       FORWARD_HEADERS: native
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       APP_PRODUCT_NAME: ${APP_PRODUCT_NAME:-Retailviya}
+      APP_SUPPORT_CONTACT: ${APP_SUPPORT_CONTACT:-}
     volumes:
       - storage:/data/storage
     healthcheck:

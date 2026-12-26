@@ -149,7 +149,7 @@ class CheckoutController {
     }
 
     private Map<String, Object> shop(String slug) {
-        return db.sql("select id, delivery_on, delivery_fee from tenant where slug = ? and catalogue_on and store_on")
+        return db.sql("select id, delivery_on, delivery_fee from tenant where slug = ? and catalogue_on and store_on and not suspended")
                 .param(slug).query().listOfRows().stream().findFirst()
                 .orElseThrow(() -> ApiException.notFound("This shop is not taking online orders."));
     }

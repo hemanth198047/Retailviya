@@ -629,4 +629,31 @@ class FoundationTest {
         assertThat(other.post("/api/v1/ads/" + id, "{\"action\":\"CANCEL\"}").status()).isEqualTo(409);
         assertThat(other.get("/api/v1/insights").body().get("totals").get("orders").asInt()).isZero();
     }
+
+    @Test
+    void automationMakesOneTaskAndPlanLimitsHold() throws IOException {
+        Client owner = owner("Limit Store");
+        published(owner, "Cup", 20, 1);
+        assertThat(owner.put("/api/v1/automations/LOW_STOCK", "{\"enabled\":true}").status()).isEqualTo(204);
+        assertThat(owner.post("/api/v1/automations/run", "{}").body().get("created").asInt()).isEqualTo(1);
+        assertThat(owner.post("/api/v1/automations/run", "{}").body().get("created").asInt()).isZero();
+        Client other = owner("Unlimited Store");
+        assertThat(other.post("/api/v1/automations/run", "{}").body().get("created").asInt()).isZero();
+
+        String slug = owner.get("/api/v1/auth/me").body().get("business").get("slug").asString();
+        asAdmin("update tenant set max_users = 1, max_products = 1, suspended = false where slug = '" + slug + "'");
+        Reply second = owner.post("/api/v1/users",
+                "{\"fullName\":\"B\",\"email\":\"limit-b@example.test\",\"password\":\"long-password-1\",\"role\":\"OPERATOR\"}");
+        assertThat(second.status()).isEqualTo(409);
+        assertThat(second.body().get("detail").asString()).contains("1 active team members");
+        assertThat(owner.post("/api/v1/products", capture(UUID.randomUUID(), "", "")).status()).isEqualTo(409);
+        assertThat(owner.get("/api/v1/plan").body().get("products").asInt()).isEqualTo(1);
+        asAdmin("update tenant set suspended = true where slug = '" + slug + "'");
+        assertThat(owner.get("/api/v1/plan").status()).isEqualTo(401);
+    }
+
+    /** Stands in for scripts/tenant.sh. */
+    private void asAdmin(String sql) {
+        db.sql(sql).update();
+    }
 }

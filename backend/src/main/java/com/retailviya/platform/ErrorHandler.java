@@ -28,6 +28,10 @@ class ErrorHandler extends ResponseEntityExceptionHandler {
     /** A reference to something that does not exist in this business. */
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     ProblemDetail integrity(org.springframework.dao.DataIntegrityViolationException e) {
+        var limit = java.util.regex.Pattern.compile("PLAN_LIMIT: ([^\\n]+)").matcher(String.valueOf(e.getMostSpecificCause().getMessage()));
+        if (limit.find()) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, limit.group(1));
+        }
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "That refers to something that does not exist.");
     }
 

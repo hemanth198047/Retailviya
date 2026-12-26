@@ -1,3 +1,4 @@
+import { PlanPanel } from '../plan'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AiPanel } from '../ai'
 import { api } from '../api'
@@ -50,6 +51,7 @@ export function Settings() {
       ) : <p className="muted">Only the owner can change business settings.</p>}
       {can('MANAGE_BUSINESS') && <Stores />}
       {can('MANAGE_TASKS') && <AiPanel />}
+      <PlanPanel />
       {can('MANAGE_TASKS') && (
         <section className="panel">
           <h2>Team</h2>

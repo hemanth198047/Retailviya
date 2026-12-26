@@ -10,6 +10,7 @@ import { Video } from './pages/Video'
 import { Orders } from './pages/Orders'
 import { Channels } from './pages/Channels'
 import { Insights } from './pages/Insights'
+import { Help } from './pages/Help'
 import { Import } from './pages/Import'
 import { Labels } from './pages/Labels'
 import { Login } from './pages/Login'
@@ -25,7 +26,7 @@ const ME = 'me'
 
 function Workspace() {
   const [me, setMe] = useState<Me | null | undefined>(undefined)
-  const [meta, setMeta] = useState({ productName: '', allowRegistration: false })
+  const [meta, setMeta] = useState({ productName: '', allowRegistration: false, supportContact: '' })
 
   const reload = useCallback(async () => {
     try {
@@ -77,6 +78,7 @@ function Workspace() {
           <NavLink to="/insights">Insights</NavLink>
           <NavLink to="/tasks">Tasks</NavLink>
           <NavLink to="/settings">Settings</NavLink>
+          <NavLink to="/help">Help</NavLink>
         </nav>
         <button className="link" onClick={logout}>Sign out {me.fullName}</button>
       </header>
@@ -93,6 +95,7 @@ function Workspace() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/channels" element={<Channels />} />
           <Route path="/insights" element={<Insights />} />
+          <Route path="/help" element={<Help contact={meta.supportContact} />} />
           <Route path="/labels" element={<Labels />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/settings" element={<Settings />} />

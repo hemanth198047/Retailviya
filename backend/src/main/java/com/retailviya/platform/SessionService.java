@@ -40,8 +40,8 @@ public class SessionService {
     public Optional<CurrentUser> find(String token) {
         return db.sql("""
                         select u.id, u.tenant_id, u.role, u.full_name, u.email from user_session s
-                        join app_user u on u.id = s.user_id
-                        where s.token_hash = ? and s.expires_at > now() and u.active""")
+                        join app_user u on u.id = s.user_id join tenant t on t.id = u.tenant_id
+                        where s.token_hash = ? and s.expires_at > now() and u.active and not t.suspended""")
                 .param(sha256(token))
                 .query((rs, n) -> new CurrentUser(rs.getObject("id", UUID.class), rs.getObject("tenant_id", UUID.class),
                         Role.valueOf(rs.getString("role")), rs.getString("full_name"), rs.getString("email")))
