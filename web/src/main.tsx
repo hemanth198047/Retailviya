@@ -12,6 +12,8 @@ import { Channels } from './pages/Channels'
 import { Insights } from './pages/Insights'
 import { Languages } from './i18n'
 import { Help } from './pages/Help'
+import { PhotoTools } from './pages/PhotoTools'
+import { Supply } from './pages/Supply'
 import { Import } from './pages/Import'
 import { Labels } from './pages/Labels'
 import { Login } from './pages/Login'
@@ -97,6 +99,7 @@ function Workspace() {
           <Route path="/channels" element={<Channels />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/help" element={<Help contact={meta.supportContact} />} />
+          <Route path="/photos" element={<PhotoTools />} />
           <Route path="/labels" element={<Labels />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/settings" element={<Settings />} />
@@ -120,6 +123,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/c/:slug" element={<PublicPage />} />
         <Route path="/c/:slug/k/:collection" element={<PublicPage />} />
         <Route path="/c/:slug/p/:sku" element={<PublicPage />} />
+        <Route path="/supply/:slug/:token" element={<Supply />} />
         <Route path="*" element={<Workspace />} />
       </Routes>
     </BrowserRouter>

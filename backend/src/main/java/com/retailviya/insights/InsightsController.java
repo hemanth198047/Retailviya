@@ -60,6 +60,12 @@ class InsightsController {
             var stock = stock(period);
             out.put("stock", stock);
             out.put("advice", advice(stock));
+            out.put("finishFirst", db.sql("""
+                    select p.id, p.sku, p.title, p.status, p.stock_qty,
+                           (select count(*) from enquiry e where e.product_id = p.id and not e.done) as enquiries,
+                           coalesce(p.selling_price * p.stock_qty, 0) as value
+                    from product p where p.status in ('DRAFT','IN_REVIEW')
+                    order by enquiries desc, value desc, p.stock_qty desc limit 20""").query().listOfRows());
             return out;
         });
     }

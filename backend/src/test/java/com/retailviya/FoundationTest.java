@@ -656,4 +656,28 @@ class FoundationTest {
     private void asAdmin(String sql) {
         db.sql(sql).update();
     }
+
+    @Test
+    void supplierLinkTakesFilesForOneBusinessAndPhotosCanBeSearched() throws IOException {
+        Client owner = owner("Portal Store");
+        String product = published(owner, "Mug", 10, 1);
+        owner.upload("/api/v1/products/" + product + "/images", jpeg(90, 90));
+        Reply found = file(owner, "/api/v1/images/search", "q.jpg", jpeg(90, 90));
+        assertThat(found.body().get(0).get("sku").asString()).isEqualTo("SKU-000001");
+
+        String supplier = owner.post("/api/v1/suppliers", "{\"name\":\"Maker\"}").body().get("id").asString();
+        String path = owner.post("/api/v1/suppliers/" + supplier + "/link", "{}").body().get("path").asString();
+        Client visitor = new Client();
+        String api = "/api/public" + path.replace("/supply/", "/supplier/");
+        assertThat(visitor.get(api).body().get("business").asString()).isEqualTo("Portal Store");
+        assertThat(file(visitor, api, "list.exe", new byte[]{1}).status()).isEqualTo(400);
+        assertThat(file(visitor, api, "list.csv", "name,price\nMug,10".getBytes()).status()).isEqualTo(201);
+        assertThat(owner.get("/api/v1/supplier-uploads").body().size()).isEqualTo(1);
+        Client other = owner("Other Portal Store");
+        assertThat(other.get("/api/v1/supplier-uploads").body().size()).isZero();
+        assertThat(other.post("/api/v1/suppliers/" + supplier + "/link", "{}").status()).isEqualTo(400);
+        assertThat(file(other, "/api/v1/images/search", "q.jpg", jpeg(90, 90)).body().size()).isZero();
+        owner.send("DELETE", "/api/v1/suppliers/" + supplier + "/link", null, null, true, null);
+        assertThat(visitor.get(api).status()).isEqualTo(404);
+    }
 }

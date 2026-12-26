@@ -1,4 +1,4 @@
-package com.retailviya.storefront;
+package com.retailviya.platform;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -6,16 +6,15 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import com.retailviya.platform.ApiException;
 
-/** A small per-address limit on anonymous orders and enquiries. Held in memory by this one server. */
+/** A small per-address limit on anonymous orders, enquiries and supplier files. Held in memory by this one server. */
 @Component
-class RateLimit {
+public class RateLimit {
     private static final int LIMIT = 20;
     private static final long WINDOW_MS = 600_000;
     private final Map<String, long[]> seen = new HashMap<>();
 
-    synchronized void check(String address) {
+    public synchronized void check(String address) {
         long now = System.currentTimeMillis();
         if (seen.size() > 10_000) {
             seen.values().removeIf(v -> now - v[0] > WINDOW_MS);

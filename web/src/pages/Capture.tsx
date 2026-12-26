@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api, uuid, type Product } from '../api'
 import { pending, remove, save, sync, type Capture as Item } from '../outbox'
 import { decodeFromPhoto, Scanner } from '../scan'
+import { canListen, listen, parseSpoken } from '../voice'
 import { useSession } from '../session'
 
 function beep() {
@@ -72,6 +73,16 @@ export function Capture() {
     lookup(code)
   }, [lookup])
 
+  async function speak() {
+    try {
+      const heard = parseSpoken(await listen())
+      setFields((f) => ({ ...f, ...heard }))
+      setMessage({ text: 'Check what was filled in before saving.' })
+    } catch (e) {
+      setMessage({ text: (e as Error).message, bad: true })
+    }
+  }
+
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return
     const added = [...files]
@@ -115,6 +126,7 @@ export function Capture() {
   return (
     <div className="capture">
       <h1>Capture a product</h1>
+      <p><Link to="/photos">Several products in one photo, video frames, find by photo</Link></p>
       {scanning && <Scanner onCode={scanned} onClose={() => setScanning(false)} />}
       <form className="panel" onSubmit={(e) => submit(e, true)}>
         <label>Shelf location<input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="ZONE-A / RACK-04 / SHELF-02" maxLength={60} /></label>
@@ -150,6 +162,12 @@ export function Capture() {
               </button>
             ))}
           </div>
+        )}
+        {canListen() && (
+          <>
+            <button type="button" className="secondary" onClick={speak}>Speak the details</button>
+            <small className="muted">Say the name, then “price 450 MRP 500 quantity 6”. Your browser may send the audio to its maker to turn it into text.</small>
+          </>
         )}
         <div className="grid2">
           <label>Selling price<input inputMode="decimal" type="number" min="0.01" step="0.01" value={fields.sellingPrice} onChange={set('sellingPrice')} /></label>

@@ -12,6 +12,7 @@ type Data = {
   topProducts: Item[]
   stock: { out: Item[]; runningOut: Item[]; notSelling: Item[] }
   advice: { title: string; why: string; link: string }[]
+  finishFirst: (Item & { status: string; enquiries: number; value: number })[]
 }
 type Plan = { id: string; name: string; platform: string; copy: string; budget: number; starts_on: string; ends_on: string; status: string; spent: number | null; enquiries: number | null; orders: number | null }
 
@@ -83,6 +84,13 @@ export function Insights() {
             {data.advice.length === 0 && <p>Nothing needs attention.</p>}
             <ul className="list">{data.advice.map((a) => <li key={a.title}><Link to={a.link}>{a.title}</Link><span>{a.why}</span></li>)}</ul>
           </section>
+          {data.finishFirst.length > 0 && (
+            <section className="panel">
+              <h2>Finish these first</h2>
+              <p className="muted">Unpublished products, those with customer questions and the most stock value first.</p>
+              <ul className="list">{data.finishFirst.map((p) => <li key={p.id}><Link to={`/products/${p.id}`}>{p.sku} {p.title}</Link><span>{p.enquiries > 0 && `${p.enquiries} questions · `}{amount(p.value)} in stock</span></li>)}</ul>
+            </section>
+          )}
           {data.byDay.length > 0 && (
             <section className="panel">
               <h2>Sales by day</h2>

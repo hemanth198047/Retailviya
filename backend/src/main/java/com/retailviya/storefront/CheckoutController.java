@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.retailviya.marketing.Customers;
+import com.retailviya.platform.RateLimit;
 import com.retailviya.platform.ApiException;
 import com.retailviya.platform.TenantTx;
 

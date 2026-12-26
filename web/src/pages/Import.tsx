@@ -1,3 +1,4 @@
+import { SupplierInbox } from '../supplierInbox'
 import { useCallback, useEffect, useState } from 'react'
 import { api, uuid } from '../api'
 import { useNotice } from '../notice'
@@ -140,6 +141,7 @@ export function Import() {
         }} /></label>
         <ul className="list">{pictures.map((p) => <li key={p.file}><span>{p.file}</span><span className={p.result === 'Added' ? 'muted' : 'badtext'}>{p.result}</span></li>)}</ul>
       </section>
+      <SupplierInbox supplier={supplier} />
       {can('ADJUST_STOCK') && <Reconcile />}
     </>
   )
